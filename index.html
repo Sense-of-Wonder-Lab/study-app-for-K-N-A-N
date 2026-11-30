@@ -598,6 +598,47 @@ button.kz{padding:0;cursor:pointer}
   #s-calc-play .stage{display:flex;flex-direction:column;min-height:0}
   #s-calc-play .keypad{align-self:center;height:min(470px,100%)}
 }
+/* ---------- ひらめきラボ ---------- */
+.h-steps{display:flex;flex-direction:column;gap:10px}
+.h-step{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;padding:14px 18px;box-shadow:0 4px 0 var(--line);text-align:left;width:76%}
+.h-step b{font-size:22px;color:var(--accent);min-width:3.2em}
+.h-step span{font-size:22px;font-weight:700;flex:1}
+.h-step small{font-size:16px;color:var(--sub)}
+.h-step.locked{opacity:.45}
+.h-body{display:flex;flex-direction:column;gap:14px}
+.h-stage{background:var(--card);border-radius:24px;padding:14px;box-shadow:0 5px 0 var(--line);text-align:center}
+.h-pic{min-height:110px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.msvg{width:100%;max-height:200px}
+.msvg .st{opacity:0;transition:opacity .15s}
+.msvg .st.on{opacity:1}
+.hgrp{cursor:pointer}
+.h-count{font-size:30px;font-weight:800;min-height:40px}
+.btn.h-make.done{background:#b9aca2}
+.h-notes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.h-note{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:20px}
+.h-note.empty{color:var(--sub)}
+.h-table{border-collapse:collapse;margin:0 auto;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--line)}
+.h-table th,.h-table td{border:2px solid var(--line);padding:10px 14px;font-size:24px;text-align:center}
+.h-table th{font-size:17px;color:var(--sub);font-weight:700}
+.h-diff td{padding:6px;border:none;transform:translateX(-50%)}
+.h-diff th{border:none}
+.h-slot{font-size:22px;font-weight:800;border-radius:12px;padding:6px 10px;background:var(--bg);border:2px solid var(--line);color:var(--sub)}
+.h-slot.on{border-color:var(--accent);color:var(--accent)}
+.h-slot.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.h-in{text-align:center}
+.h-in span{display:inline-block;min-width:4em;font-size:44px;font-weight:800;background:var(--card);border-radius:16px;padding:4px 18px;box-shadow:0 3px 0 var(--line)}
+.h-keys{max-width:420px}
+.h-keys button{padding:14px 0;font-size:34px}
+.h-keys .h-ok{background:var(--accent);color:#fff}
+.h-msg{min-height:24px;color:var(--ng)!important;font-size:20px}
+.h-hint{display:none;background:#fff7d6;border-radius:16px;padding:12px 16px;font-size:20px;line-height:1.6}
+.h-hint.on{display:block}
+.h-judge{text-align:center;font-size:30px;font-weight:800;padding:12px;border-radius:18px}
+.h-judge.hit{color:var(--ok)}
+.h-judge.miss{color:var(--ink)}
+.h-judge small{display:block;font-size:18px;font-weight:400;color:var(--sub);margin-top:6px}
+.h-shiki{text-align:center;font-size:34px;font-weight:800;line-height:1.5}
+.hgrp.hl line{filter:drop-shadow(0 0 6px #ffd400)}
 </style>
 </head>
 <body>
@@ -648,6 +689,7 @@ button.kz{padding:0;cursor:pointer}
       <button class="big" data-go="calc-menu"><span class="emoji">🔢</span>けいさん<span class="note">かいじゅうと バトル!</span></button>
       <button class="big" data-go="pref-menu"><span class="emoji">🗾</span>とどうふけん<span class="note">47 の けん を おぼえよう</span></button>
       <button class="big" data-go="kanji"><span class="emoji">📝</span>かんじ<span class="note">パーツを あつめて かんじを つくろう</span></button>
+      <button class="big" data-go="hira-menu"><span class="emoji">🔬</span>ひらめきラボ<span class="note">よそうして たしかめよう</span></button>
       <button class="big" data-go="zukan" id="home-zk-btn"></button>
     </div>
   </section>
@@ -816,6 +858,25 @@ button.kz{padding:0;cursor:pointer}
     <div class="kz-grid" id="kz-grid"></div>
   </section>
 
+  <!-- ひらめきラボ: かいだん -->
+  <section class="screen" id="s-hira-menu">
+    <div class="bar">
+      <button class="back" data-go="home">← もどる</button>
+      <div class="timebox"><div class="lbl"><span>ひらめきラボ</span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
+    </div>
+    <p class="sub">1だんから じゅんに すすもう。ためして、ならべて、よそうして、たしかめる!</p>
+    <div class="h-steps" id="hira-steps"></div>
+  </section>
+
+  <!-- ひらめきラボ: あそぶ -->
+  <section class="screen" id="s-hira">
+    <div class="bar">
+      <button class="back" id="hira-quit">✕ やめる</button>
+      <div class="timebox"><div class="lbl"><span>ひらめきラボ</span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
+    </div>
+    <div class="h-body" id="hira-body"></div>
+  </section>
+
   <!-- おしまい -->
   <section class="screen" id="s-timeup">
     <div class="timeup">
@@ -855,5 +916,6 @@ button.kz{padding:0;cursor:pointer}
 <script src="dressup-extra.js"></script>
 <script src="app.js"></script>
 <script src="kanji.js"></script>
+<script src="hirameki.js"></script>
 </body>
 </html>
