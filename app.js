@@ -325,6 +325,17 @@ RENDER['calc-menu'] = () => {
   const box = $('#calc-levels'); box.innerHTML = '';
   $('#calc-lvtabs').innerHTML = [1, 2, 3, 4, 5, 6].map(g => `<button data-g="${g}" class="${g === p.lv ? 'on' : ''}">レベル${g}</button>`).join('');
   $$('#calc-lvtabs button').forEach(b => b.onclick = () => { sound.tap(); p.lv = Number(b.dataset.g); save(); RENDER['calc-menu'](); });
+  // ⭐あつめ ごほうび(かいじゅうモードのみ)
+  const got = checkStarRewards();
+  if (got.length) flash(`⭐あつめ ごほうび! ${got.map(id => charInfo(id).name).join('・')} が なかまに なった!`);
+  const sb = $('#calc-stars');
+  if (isDress()) sb.style.display = 'none';
+  else {
+    const st = totalStars(current), next = STAR_REWARDS.find(([need]) => st < need), z = zukanOf(current);
+    sb.style.display = '';
+    sb.innerHTML = `<span class="st-n">⭐ ${st}こ</span>` + STAR_REWARDS.map(([need, id]) => `<span class="st-r">${thumb(id, false, z)}<small>${need}</small></span>`).join('') +
+      `<span class="st-msg">${next ? `つぎの ごほうびまで あと ${next[0] - st}こ` : 'ぜんぶ ゲット!'}</span>`;
+  }
   const list = CALC_LEVELS.filter(l => l.grade === p.lv);
   if (!list.length) box.innerHTML = '<p class="sub" style="grid-column:1/-1;padding:30px 0">レベル' + p.lv + 'の もんだいは じゅんびちゅう だよ</p>';
   list.forEach(l => {
@@ -571,6 +582,7 @@ function finishCalc() {
   $('#r-score').textContent = `${time} びょう`;
   $('#r-detail').textContent = `${game.level.name}・${md.name}・1かいで せいかい ${n}/${game.n}` + (nextI >= 0 ? `・つぎは ${md.tiers[nextI]}びょう いない!` : '');
   $('#r-best').textContent = isBest && prev ? '🎉 じこベスト こうしん!' : prev ? `じこベスト ${prev.time}びょう` : '';
+  starRewardBadge();
   sound.fanfare();
 }
 function finish() {
@@ -845,6 +857,7 @@ function finishTA() {
   go('result');
   showRewardResult(ids, achieved, fresh, false, `${md.tiers[0]}もん とけたら なかまに なるよ`);
   if (isBest && n > 0) $('#r-badges').insertAdjacentHTML('beforeend', '<span class="badge best">🏆 ベスト きろく!</span>');
+  starRewardBadge();
   const nextI = md.tiers.findIndex(t => n < t);
   $('#r-stars').textContent = '⭐'.repeat(achieved.length) + '☆'.repeat(md.tiers.length - achieved.length);
   $('#r-score').textContent = `${n} もん せいかい`;
@@ -936,13 +949,13 @@ RENDER.zukan = () => {
   const n = all.filter(id => z[id]).length, k = all.filter(id => z[id] && z[id].kira).length;
   $('#zk-count').textContent = `📖 ${n} / ${all.length} たい   ✨ キラキラ ${k} たい`;
   const box = $('#zk-list'); box.innerHTML = '';
-  const groups = CALC_LEVELS.map(l => [l, Object.values(REWARD.monster[l.id] || {}).flat()])
+  const groups = [[STAR_GROUP, STAR_REWARDS.map(x => x[1])]].concat(CALC_LEVELS.map(l => [l, Object.values(REWARD.monster[l.id] || {}).flat()]))
     .concat(PREF_LEVELS.map(l => [l, MONSTERS.filter(m => m.level === l.id).map(m => m.id)]));
   groups.forEach(([l, ids]) => {
     if (!ids.length) return;
     const g = document.createElement('div');
     g.className = 'zk-group';
-    g.innerHTML = `<h3>${l.emoji} ${esc(l.name)}${PREF_LEVELS.includes(l) ? '(とどうふけん)' : `(レベル${l.grade})`}</h3><div class="zk-row"></div>`;
+    g.innerHTML = `<h3>${l.emoji} ${esc(l.name)}${l.star ? '(けいさんの ⭐を あつめると なかまに)' : PREF_LEVELS.includes(l) ? '(とどうふけん)' : `(レベル${l.grade})`}</h3><div class="zk-row"></div>`;
     const row = g.querySelector('.zk-row');
     ids.forEach(id => {
       const got = z[id], c = charInfo(id);
@@ -950,7 +963,7 @@ RENDER.zukan = () => {
       b.className = 'zk-cell' + (got ? '' : ' none');
       const pic = got ? c.svg({ kira: got.kira }) : c.hero ? `<span class="sil">${c.svg()}</span>` : monsterSVG(MONSTERS.find(m => m.id === id), { silhouette: true });
       b.innerHTML = pic + (got ? esc(c.name) : (c.boss ? '??? (ボス)' : '???')) + (got && got.kira ? '<span class="k">✨</span>' : '');
-      b.onclick = () => { sound.tap(); if (got) openMon(id, l); else askGoLevel(l, pic, c.boss ? 'ボスは この ゲームで でてくるよ' : 'この ゲームで なかまに なるよ'); };
+      b.onclick = () => { sound.tap(); if (got) openMon(id, l); else if (l.star) askGoLevel(null, pic, `けいさんの ⭐を ${STAR_REWARDS.find(x => x[1] === id)[0]}こ あつめると なかまに なるよ(いま ${totalStars(current)}こ)`, '▶ けいさんへ', '⭐あつめ ごほうび'); else askGoLevel(l, pic, c.boss ? 'ボスは この ゲームで でてくるよ' : 'この ゲームで なかまに なるよ'); };
       row.appendChild(b);
     });
     box.appendChild(g);
