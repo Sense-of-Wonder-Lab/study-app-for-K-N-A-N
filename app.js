@@ -282,6 +282,16 @@ RENDER.home = () => {
     chara.style.display = 'none';
   }
   $$('#s-home .big .note')[0].textContent = isDress() ? 'もんだいを といて プレゼントを ゲット!' : 'かいじゅうと バトル!';
+  // あそびかた(かいじゅう ⇔ きせかえ)を ボタン1つで きりかえる。あつめた ものは どちらも のこる
+  $('#home-style-btn').innerHTML = isDress() ? '🦖 かいじゅう<small>に きりかえ</small>' : '👗 きせかえ<small>に きりかえ</small>';
+};
+$('#home-style-btn').onclick = () => {
+  const p = profile(current); if (!p) return;
+  sound.tap();
+  p.style = p.style === 'dressup' ? 'monster' : 'dressup';
+  if (p.theme === 'sakura' || p.theme === 'sora') p.theme = p.style === 'dressup' ? 'sakura' : 'sora';
+  save(); RENDER.home();
+  flash(p.style === 'dressup' ? 'きせかえ モードに したよ' : 'かいじゅう モードに したよ');
 };
 // メニュー・えらぶ画面に ならべる ごほうびの ちいさい 絵
 function thumb(id, dress, got) {
