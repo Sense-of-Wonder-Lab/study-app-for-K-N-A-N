@@ -40,6 +40,13 @@ h2{font-size:30px;margin:0;text-align:center}
 .big.locked{opacity:.45}
 .bar{display:flex;align-items:center;gap:12px}
 .bar .grow{flex:1}
+.style-sw{padding:10px 14px;font-size:18px;line-height:1.15;text-align:center}
+.style-sw small{display:block;font-size:13px;color:var(--sub)}
+.calc-stars{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:16px;padding:6px 14px;margin:6px 0;box-shadow:0 3px 0 var(--line);font-weight:700}
+.calc-stars .st-n{font-size:22px}
+.calc-stars .st-r{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--sub)}
+.calc-stars .st-r .mthumb,.calc-stars .st-r svg{width:44px;height:44px}
+.calc-stars .st-msg{font-size:16px;color:var(--sub)}
 .back{background:var(--card);border-radius:16px;padding:12px 18px;font-size:20px;font-weight:700;box-shadow:0 3px 0 var(--line);white-space:nowrap}
 .timebox{flex:1;background:var(--card);border-radius:16px;padding:8px 14px;box-shadow:0 3px 0 var(--line)}
 .timebox .lbl{font-size:16px;color:var(--sub);display:flex;justify-content:space-between;gap:8px}
@@ -689,6 +696,7 @@ button.kz{padding:0;cursor:pointer}
     <div class="bar">
       <button class="back" data-go="profiles">← もどる</button>
       <div class="timebox"><div class="lbl"><span id="home-name"></span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
+      <button class="back style-sw" id="home-style-btn"></button>
     </div>
     <h2 class="title" id="home-title"></h2>
     <div class="home-chara" id="home-chara" data-go="closet"></div>
@@ -708,6 +716,7 @@ button.kz{padding:0;cursor:pointer}
       <div class="timebox"><div class="lbl"><span>けいさん</span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
     </div>
     
+    <div class="calc-stars" id="calc-stars"></div>
     <div class="seg ktabs" id="calc-lvtabs"></div>
     <div class="grid levels" id="calc-levels"></div>
   </section>
