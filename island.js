@@ -183,9 +183,11 @@ RENDER['isle-home'] = () => {
       : '<p class="sub">ごはんが ないよ。いつもの もんだいを とくと 1つ もらえるよ</p><button class="btn" data-go="home">もんだいを えらぶ</button>'}</div>`}
     <div class="is-box"><h3>💛 すきなもの ずかん ${found.length} / ${r.likes.length}</h3><div class="is-foods">${r.likes.map(id => {
       const f = found.includes(id) && isleFood(id); return `<div><b>${f ? f.e : '❔'}</b>${f ? f.name : 'まだ ひみつ'}</div>`; }).join('')}</div></div>
-    <button class="btn gray" id="isle-edit">✏️ かおや ふくを かえる</button>`;
+    <button class="btn wear" id="isle-wear">👗 ふくを きせる</button>
+    <button class="btn gray" id="isle-edit">✏️ かおを なおす</button>`;
   const h = $('#isle-help'); if (h) h.onclick = () => { sound.tap(); h.disabled = true; islePlay(wi); };
   $('#isle-edit').onclick = () => { sound.tap(); isleMake(r.id); };
+  $('#isle-wear').onclick = () => { sound.tap(); isleMake(r.id, 'fuku'); };
   $$('#isle-hbody [data-f]').forEach(b => b.onclick = () => isleFeed(b.dataset.f));
 };
 function isleFeed(fid) {
@@ -205,7 +207,7 @@ function isleFeed(fid) {
 const isleLikes = () => ['calc', 'kanji', 'pref'].map(src => pick(ISLE_FOODS.filter(f => f.src === src)).id);
 
 /* ========== かおづくり ========== */
-let isleTab = 'kao';
+let isleTab = 'kao', isleCat = '';
 const IS_TABS = [['kao', '🙂', 'かお'], ['kami', '💇', 'かみ'], ['me', '👀', 'め'], ['kuchi', '👄', 'くち'], ['kazari', '👓', 'かざり'], ['fuku', '👕', 'ふく']];
 const isleRandom = () => ({
   face: { chin: pick(Object.keys(IS_CHIN)), skin: rnd(0, 5), hair: pick(Object.keys(IS_HAIR)), hcol: pick(IS_HCOL), eye: pick(Object.keys(IS_EYE).filter(k => k !== 'sleep')),
@@ -213,14 +215,14 @@ const isleRandom = () => ({
   tcol: pick(Object.keys(DU_COLORS)), bot: pick(['pants', 'shorts', 'skirt']), bcol: pick(Object.keys(DU_COLORS)), wear: {},
 });
 // つくりかけは まいかい ほぞんする(じかんが きても きえない)
-function isleMake(id) {
+function isleMake(id, tab) {
   const s = isleOf(current), r = id && isleRes(id);
   if (!id && s.res.length >= isleSlots(s)) return;
   if (!s.draft || s.draft.id !== id) {
     s.draft = r ? { id, name: r.name, face: Object.assign({}, r.face), tcol: r.tcol, bot: r.bot, bcol: r.bcol, wear: Object.assign({}, r.wear) }
       : Object.assign({ id: null, name: '' }, isleRandom());
   }
-  save(); isleTab = 'kao';
+  save(); isleTab = tab || 'kao'; isleCat = '';
   go('isle-make');
 }
 const isleDraft = () => isleOf(current).draft;
@@ -267,19 +269,29 @@ function isleDrawMake() {
     faces('くち', 'mouth', Object.keys(IS_MOUTH)); faces('はな', 'nose', Object.keys(IS_NOSE));
   } else if (isleTab === 'kazari') faces('かざり', 'extra', Object.keys(IS_EXTRA));
   else {
-    const hex = k => DU_COLORS[k][1], nm = k => DU_COLORS[k][0], all = Object.keys(DU_COLORS), w = d.wear;
+    // きほんの ふくと、きせかえで あつめた ふく(ふくは へらない。なんにんに きせても よい)
+    const w = d.wear, mine = cat => DU_ITEMS.filter(x => x.cat === cat && closet[x.id]);
+    const cats = DU_CATS.filter(c => ['top', 'bottom', 'dress', 'shoes', 'acc', 'hat', 'hand'].includes(c.k) && mine(c.k).length);
+    if (isleCat !== 'base' && !cats.some(c => c.k === isleCat)) isleCat = cats.length ? cats[0].k : 'base';
+    const nav = document.createElement('div'); nav.className = 'is-cats';
+    nav.innerHTML = cats.map(c => [c.k, `${c.icon} ${c.name} ${mine(c.k).length}`]).concat([['base', '🎨 きほんの ふく']])
+      .map(([k, n]) => `<button data-c="${k}" class="${k === isleCat ? 'on' : ''}">${n}</button>`).join('');
+    nav.querySelectorAll('button').forEach(b => b.onclick = () => { sound.tap(); isleCat = b.dataset.c; isleDrawMake(); });
+    box.appendChild(nav);
+    if (isleCat !== 'base') {
+      const cat = isleCat, c = cats.find(x => x.k === cat);
+      sec(`${c.icon} きせかえで あつめた ${c.name}`, '', mine(cat).map(it => [itemSVG(it), w[cat] === it.id, x => {
+        if (x.wear[cat] === it.id) delete x.wear[cat]; // もういちど おすと ぬぐ
+        else { x.wear[cat] = it.id; if (cat === 'dress') { delete x.wear.top; delete x.wear.bottom; } else if (cat === 'top' || cat === 'bottom') delete x.wear.dress; }
+      }, it.name]));
+      return;
+    }
+    const hex = k => DU_COLORS[k][1], nm = k => DU_COLORS[k][0], all = Object.keys(DU_COLORS);
     cols('Tシャツの いろ', all, w.top || w.dress ? '' : d.tcol, hex, nm, (x, k) => { x.tcol = k; delete x.wear.top; delete x.wear.dress; });
     sec('したに はく もの', 'tx', [['pants', 'ズボン'], ['shorts', 'みじかい ズボン'], ['skirt', 'スカート']].map(([k, n]) =>
       [n, !w.bottom && !w.dress && d.bot === k, x => { x.bot = k; delete x.wear.bottom; delete x.wear.dress; }]));
     cols('したの いろ', all, w.bottom || w.dress ? '' : d.bcol, hex, nm, (x, k) => { x.bcol = k; delete x.wear.bottom; delete x.wear.dress; });
-    // きせかえで あつめた ふく(ふくは へらない。なんにんに きせても よい)
-    ['top', 'bottom', 'dress', 'shoes', 'acc', 'hat', 'hand'].forEach(cat => {
-      const c = DU_CATS.find(x => x.k === cat);
-      sec(`${c.icon} あつめた ${c.name}`, '', DU_ITEMS.filter(x => x.cat === cat && closet[x.id]).map(it => [itemSVG(it), w[cat] === it.id, x => {
-        if (x.wear[cat] === it.id) delete x.wear[cat];
-        else { x.wear[cat] = it.id; if (cat === 'dress') { delete x.wear.top; delete x.wear.bottom; } else if (cat === 'top' || cat === 'bottom') delete x.wear.dress; }
-      }, it.name]));
-    });
+    if (!cats.length) box.insertAdjacentHTML('beforeend', '<p class="sub">👗 きせかえモードで ふくを もらうと、ここで きせられるよ</p>');
   }
 }
 $('#isle-name').oninput = e => { const d = isleDraft(); if (d) { d.name = e.target.value; save(); } };
