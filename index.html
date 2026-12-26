@@ -653,7 +653,25 @@ button.kz{padding:0;cursor:pointer}
 .h-q{font-size:22px;color:var(--ink)!important}
 #h-help.pulse{animation:hpulse 1.2s ease-in-out infinite;background:var(--accent2)}
 @keyframes hpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+/* のこり時間: スマホの はばでも「のこり 30ふん00びょう」を 1ぎょうに おさめる */
+.remain{white-space:nowrap}
+@media (max-width:600px){
+  .back{font-size:17px;padding:10px 12px}
+  .timebox{min-width:0}
+  .timebox .lbl{flex-direction:column;gap:0;font-size:13px;line-height:1.35}
+  .timebox .lbl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .timebox .lbl b{font-size:17px}
+  /* ホームは きりかえボタンが あるので、のこり時間を 2だんめに ひろく だす */
+  #s-home .bar{flex-wrap:wrap;justify-content:space-between}
+  #s-home .timebox{order:1;flex:1 0 100%}
+  #s-home .timebox .lbl{flex-direction:row;align-items:baseline;gap:8px;font-size:16px}
+  #s-home .timebox .lbl span:last-child{flex:none}
+  #s-home .timebox .lbl b{font-size:20px}
+}
 /* ---------- まなびじま ---------- */
+.is-cats{display:flex;flex-wrap:wrap;gap:6px}
+.is-cats button{background:var(--card);border-radius:999px;padding:9px 13px;font-size:15px;font-weight:800;box-shadow:0 3px 0 var(--line)}
+.is-cats button.on{background:var(--accent);color:#fff}
 .is-info{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:17px;font-weight:800}
 .is-info span{background:var(--card);border-radius:999px;padding:6px 14px;box-shadow:0 3px 0 var(--line)}
 .is-sea{background:linear-gradient(#bfe8ff,#7fcdf2);border-radius:28px;padding:14px;box-shadow:0 6px 0 var(--line);transition:background .6s}
