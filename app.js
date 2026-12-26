@@ -154,6 +154,7 @@ const sound = (() => {
     return ctx;
   }
   function tone(freq, start, dur, type = 'sine', vol = 0.2, slide) {
+    if (sound.muted()) return;
     const c = ac(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, c.currentTime + start);
@@ -165,6 +166,8 @@ const sound = (() => {
   }
   return {
     unlock: ac,
+    muted: () => false, // しまの おとを けす(island.js で きめる)
+    blip: f => tone(f, 0, 0.07, 'triangle', 0.12, f * 1.25),
     tap: () => tone(660, 0, 0.06, 'triangle', 0.08),
     ok: () => { tone(880, 0, 0.12, 'triangle'); tone(1320, 0.1, 0.2, 'triangle'); },
     hit: () => { tone(300, 0, 0.18, 'square', 0.12, 80); tone(1200, 0.02, 0.12, 'triangle', 0.15); },

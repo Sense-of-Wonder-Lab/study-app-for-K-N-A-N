@@ -634,11 +634,13 @@ function charSVG(outfit, opt = {}) {
   let s = `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" class="chara">`;
   if (bg && !opt.noBg) s += duBg(bg, uid);
   s += `<ellipse cx="150" cy="400" rx="70" ry="9" fill="#000" opacity=".1"/>`;
-  s += duHairBack(hair) + duBody();
+  // opt.parts: あたまを うごかせるように まとめる(うしろがみ・かお・ぼうし)
+  const H = x => opt.parts && x ? `<g class="c-head">${x}</g>` : x;
+  s += H(duHairBack(hair)) + duBody();
   if (dress) s += duDress(dress); else s += duBottom(bottom) + duTop(top);
-  s += duShoes(shoes) + (opt.face || duHead() + duFace()) + duHairFront(hair);
-  if (acc) s += duAcc(acc);
-  if (hat) s += duHat(hat);
+  const onBody = acc && acc.shape === 'brooch';
+  s += duShoes(shoes) + H((opt.face || duHead() + duFace()) + duHairFront(hair) + (acc && !onBody ? duAcc(acc) : '') + (onBody || !hat ? '' : duHat(hat)));
+  if (onBody) s += duAcc(acc) + (hat ? H(duHat(hat)) : '');
   if (hand) s += duHand(hand);
   if (pet) s += duPet(pet);
   if (opt.kira) s += [[40, 120, 12], [260, 90, 9], [250, 300, 13], [44, 290, 9], [150, 20, 8]].map(([x, y, r]) => `<path d="M${x},${y - r} L${x + r * .3},${y - r * .3} L${x + r},${y} L${x + r * .3},${y + r * .3} L${x},${y + r} L${x - r * .3},${y + r * .3} L${x - r},${y} L${x - r * .3},${y - r * .3} Z" fill="#ffd23f" stroke="#fff" stroke-width="2"/>`).join('');
