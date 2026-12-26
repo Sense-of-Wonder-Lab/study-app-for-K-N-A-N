@@ -104,14 +104,16 @@ const IS_DX = [-3, 0, 5], IS_DY = [-2, 2, 7];
 
 // しらない あたいが はいっていても こわれないように、かならず 表に ある ものを つかう
 const isVal = (tbl, k) => Object.prototype.hasOwnProperty.call(tbl, k) ? tbl[k] : Object.values(tbl)[0];
-function isleFace(f, asleep) {
+// くちを ひらいた え(しゃべる ときに こうごに だす)。もとから ひらいている くちは、とじた えに する
+const IS_FLAP = m => ['open', 'chibi', 'ha'].includes(m) ? IS_MOUTH.niko : `<ellipse cx="150" cy="162" rx="9" ry="8" fill="#e8636f" ${DL(2.5)}/>`;
+function isleFace(f, asleep, live) {
   const d = 23 + (IS_DX[f.dx] || 0), y = 130 + (IS_DY[f.dy] === undefined ? 2 : IS_DY[f.dy]);
   const both = fn => fn(150 - d, y, -1) + fn(150 + d, y, 1);
   const brow = isVal(IS_BROW, f.brow);
   return `<path d="${isVal(IS_CHIN, f.chin)}" fill="${DU_SKIN}" ${DL()}/>` +
     [90, 210].map(x => `<ellipse cx="${x}" cy="128" rx="8" ry="11" fill="${DU_SKIN}" ${DL()}/>`).join('') +
-    both(asleep ? IS_EYE.sleep : isVal(IS_EYE, f.eye)) + brow(150 - d, y - 18, -1) + brow(150 + d, y - 18, 1) +
-    isVal(IS_NOSE, f.nose) + isVal(IS_MOUTH, f.mouth) + isVal(IS_EXTRA, f.extra)(d, y);
+    `<g class="is-eyes">${both(asleep ? IS_EYE.sleep : isVal(IS_EYE, f.eye))}</g>` + brow(150 - d, y - 18, -1) + brow(150 + d, y - 18, 1) +
+    isVal(IS_NOSE, f.nose) + `<g class="is-mc">${isVal(IS_MOUTH, f.mouth)}</g>` + (live ? `<g class="is-mo">${IS_FLAP(f.mouth)}</g>` : '') + isVal(IS_EXTRA, f.extra)(d, y);
 }
 // みじかい かみ(きせかえの ごほうびには まぜない)
 const _isBack0 = duHairBack, _isFront0 = duHairFront;
@@ -134,7 +136,131 @@ function isleSVG(r, opt = {}) {
     bottom: w.bottom || { cat: 'bottom', shape: ['pants', 'shorts', 'skirt'].includes(r.bot) ? r.bot : 'pants', color: col(DU_COLORS, r.bcol, 'navy') },
     shoes: w.shoes || { cat: 'shoes', shape: 'sneaker', color: 'white' },
   });
-  return charSVG(o, { viewBox: IS_VB[opt.view || 'face'], face: isleFace(f, opt.asleep), skin: IS_SKIN[f.skin] || IS_SKIN[1] });
+  return charSVG(o, { viewBox: IS_VB[opt.view || 'face'], face: isleFace(f, opt.asleep, opt.live), parts: opt.live, skin: IS_SKIN[f.skin] || IS_SKIN[1] });
+}
+
+// うごく じゅうにん。まばたきの タイミングは ひとりずつ ずらす
+const isleHash = id => hashStr(String(id));
+function isleLive(r, view, asleep) {
+  return `<div class="live${asleep ? ' nap' : ''}" style="height:100%;--d:-${(isleHash(r.id) % 40) / 10}s">${isleSVG(r, { view, asleep, live: true })}</div>`;
+}
+
+/* ========== こえ ==========
+ * きかいに はいっている 日本語の よみあげ(localService)だけを つかう。ネットの こえは なまえが そとに 出るので つかわない。
+ * こえが ない・うごかない きかいでは「ぽぽぽ」と なる。どちらも ふきだしの 文字は かならず 出る
+ */
+const IS_PITCH = [['ひくい', 0.4], ['ふつう', 1.1], ['たかい', 1.6], ['すごく たかい', 2]];
+const IS_RATE = [['ゆっくり', 0.8], ['ふつう', 1.15], ['はやい', 1.6]];
+const isleVoiceOf = r => ({ p: IS_PITCH[r.vp] ? r.vp : isleHash(r.id) % 4, r: IS_RATE[r.vr] ? r.vr : isleHash(r.id + 'r') % 3 });
+const isleMuted = () => { const p = current && profile(current); return !!(p && p.isleMute); };
+sound.muted = () => screen.startsWith('isle') && isleMuted();
+const isleTTS = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined' ? speechSynthesis : null;
+const isleJa = () => { try { return isleTTS && isleTTS.getVoices().find(v => /^ja/i.test(v.lang) && v.localService); } catch (e) { return null; } };
+isleJa(); // こえの 一覧は あとから とどくので、さきに よんでおく
+let isleNoVoice = false; // こえが でない きかいと わかったら、つぎからは すぐ「ぽぽぽ」
+let ITalk = null; // いま しゃべっている { el, u, timers }
+function isleHush() {
+  const t = ITalk; if (!t) return;
+  ITalk = null;
+  t.timers.forEach(clearTimeout); t.el.classList.remove('talk');
+  if (t.u) { try { isleTTS.cancel(); } catch (e) {} }
+}
+// el(.live)の くちを うごかしながら しゃべる。done は おわった とき
+function isleTalk(el, r, text, done) {
+  const wasVoice = !!(ITalk && ITalk.u);
+  isleHush();
+  if (!el) return;
+  const say = text.replace(/[^\p{L}\p{N}\p{P}\sー]/gu, ''), chars = [...say].filter(c => /[\p{L}\p{N}]/u.test(c)).slice(0, 60);
+  const t = ITalk = { el, u: null, timers: [] }, later = (f, ms) => t.timers.push(setTimeout(() => { if (ITalk === t) f(); }, ms));
+  const end = () => { if (ITalk !== t) return; t.u = null; isleHush(); if (done) done(); };
+  const v = isleVoiceOf(r), step = 95 / IS_RATE[v.r][1];
+  const mouth = () => { el.classList.add('talk'); later(end, chars.length * step + 200); };
+  const popo = () => { mouth(); chars.forEach((c, i) => { if (i % 2 === 0) later(() => sound.blip(190 * (1 + v.p) * (1 + (c.codePointAt(0) % 7) / 14)), i * step); }); };
+  const voice = !isleNoVoice && isleJa();
+  if (isleMuted()) mouth();
+  else if (!voice) popo();
+  else {
+    const u = t.u = new SpeechSynthesisUtterance(say);
+    u.voice = voice; u.lang = voice.lang; u.pitch = IS_PITCH[v.p][1]; u.rate = IS_RATE[v.r][1];
+    let began = false;
+    const giveUp = () => { if (ITalk !== t || !t.u) return; t.u = null; isleNoVoice = true; try { isleTTS.cancel(); } catch (e) {} popo(); };
+    u.onstart = () => { if (ITalk !== t || !t.u) return; began = true; el.classList.add('talk'); };
+    u.onend = () => { if (t.u) end(); };
+    u.onerror = () => { if (began) end(); else giveUp(); };
+    const speak = () => { try { isleTTS.resume(); isleTTS.speak(u); } catch (e) { giveUp(); } };
+    if (wasVoice) later(speak, 80); else speak(); // けした すぐ あとは きこえない きかいが ある
+    later(() => { if (!began) giveUp(); }, 2500);
+    later(end, 4000 + say.length * 450);          // おわりの しらせが こない ときの ため
+  }
+}
+// がめんが かわる・かくれる ときは すぐ だまる
+const _isGo0 = go;
+go = name => { isleHush(); isleWalkT++; _isGo0(name); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') isleHush(); });
+const isleMuteBtn = () => `<button class="is-mute">${isleMuted() ? '🔇 おと なし' : '🔊 おと あり'}</button>`;
+function isleBindMute(root) {
+  $(root + ' .is-mute').onclick = e => {
+    const p = profile(current); p.isleMute = !p.isleMute; save();
+    isleHush(); sound.tap(); e.currentTarget.outerHTML = isleMuteBtn(); isleBindMute(root);
+  };
+}
+
+/* ---------- セリフ ---------- */
+// よういした 文に なまえや すきなものを 入れる(AIの 会話は つかわない)
+function isleLine(r) {
+  const s = isleOf(current), kid = profile(current).name, h = new Date().getHours(), other = pick(s.res.filter(x => x.id !== r.id).concat([null]));
+  const found = (r.found || []).map(isleFood).filter(Boolean), L = [
+    `${h < 5 || h >= 18 ? 'こんばんは' : h < 10 ? 'おはよう' : 'こんにちは'}、${kid}!`, `${kid}、きょうは なにを したの?`, `${r.name}だよ。よんだ?`,
+    'るんるん、おさんぽ たのしいな', 'この しま、だいすき!', 'めが つかれたら、とおくを みると いいよ', 'へんな こえって いわれるけど、きに いってるんだ',
+  ];
+  if (other) L.push(`${other.name}と いっしょに あそびたいな`, `ねえねえ、${other.name}は どこかな?`);
+  if (found.length) { const f = pick(found); L.push(`${f.name}、また たべたいな`, `ゆめの なかで ${f.name}を 100こ たべたよ`); }
+  if (isleWorry(r) >= 0) L.push(`あのね、${kid}に そうだんが あるんだ`, 'うーん、こまったなあ');
+  else if (isleFed(r)) L.push('おなか いっぱい! しあわせ〜');
+  else L.push('おなかが ぐうって なったよ');
+  let t; do t = pick(L); while (t === isleLine.last); // おなじ セリフを つづけない
+  return isleLine.last = t;
+}
+
+/* ---------- ひろばを あるく ---------- */
+let isleWalkT = 0; // かわったら まえの さんぽは おしまい
+function islePark(list) {
+  const T = ++isleWalkT, park = $('#isle-park'), chat = $('#isle-chat'); if (!park) return;
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let talkUntil = 0;
+  const ws = list.map((r, k) => {
+    const b = park.querySelector(`[data-w="${r.id}"]`), w = { r, b, fl: b.querySelector('.fl'), x: (k + 0.5) / list.length, t: 0 };
+    b.style.setProperty('--x', w.x); b.style.setProperty('--b', `${2 + (k * 7) % 22}px`); b.style.zIndex = 30 - (k * 7) % 22;
+    b.onclick = () => {
+      // いま いる ところで とまって、こっちを むいて しゃべる
+      const pr = park.getBoundingClientRect(), br = b.getBoundingClientRect();
+      w.x = Math.max(0, Math.min(1, (br.left - pr.left) / (pr.width - br.width)));
+      clearTimeout(w.t); b.style.transitionDuration = '0s'; b.style.setProperty('--x', w.x); b.classList.remove('go'); w.fl.classList.remove('l');
+      const text = isleLine(r); show(r, text, 6000);
+      isleTalk(w.fl.firstElementChild, r, text);
+      next(w, 5000);
+    };
+    return w;
+  });
+  const show = (r, text, ms) => {
+    chat.textContent = `${r.name}「${text}」`; const id = talkUntil = Date.now() + ms;
+    setTimeout(() => { if (T === isleWalkT && talkUntil === id) chat.textContent = ''; }, ms);
+  };
+  const next = (w, ms) => { w.t = setTimeout(() => step(w), ms); };
+  const step = w => {
+    if (T !== isleWalkT || screen !== 'isle') return;
+    const to = Math.random(), d = Math.abs(to - w.x), ms = 900 + d * 9000;
+    w.fl.classList.toggle('l', to < w.x); w.b.classList.add('go');
+    w.b.style.transitionDuration = ms + 'ms'; w.b.style.setProperty('--x', w.x = to);
+    w.t = setTimeout(() => {
+      if (T !== isleWalkT) return;
+      w.b.classList.remove('go');
+      // ときどき ひとりごと(文字だけ。こえは おした ときだけ)
+      if (Date.now() > talkUntil && Math.random() < 0.35) show(w.r, isleLine(w.r), 4500);
+      next(w, 1500 + Math.random() * 3500);
+    }, ms);
+  };
+  if (!still) ws.forEach(w => next(w, Math.random() * 1500));
 }
 
 /* ========== しま ========== */
@@ -144,6 +270,7 @@ const isleHouse = (k, night) => `<svg viewBox="0 0 104 92"><rect x="16" y="36" w
 RENDER.isle = () => {
   const s = isleOf(current), day = isleDay(current), slots = isleSlots(s);
   const done = day.w.filter(w => w.done).length, night = s.res.length > 0 && s.res.every(isleAsleep);
+  const out = s.res.filter(r => !isleAsleep(r)); // おきている ひとは ひろばに いる
   const foods = Object.values(s.food).reduce((a, n) => a + n, 0);
   let plots = s.res.map((r, k) => {
     const sleep = isleAsleep(r), worry = isleWorry(r) >= 0;
@@ -157,14 +284,16 @@ RENDER.isle = () => {
     : done < day.w.length ? '💭 の いえを おすと、なやみを きけるよ'
     : foods ? 'なやみは ぜんぶ かいけつ! 🍽️ の いえに ごはんを あげよう'
     : 'なやみは ぜんぶ かいけつ! もんだいを とくと ごはんが もらえるよ';
-  $('#isle-body').innerHTML = `<div class="is-info"><span>💭 きょうの なやみ ${done} / ${ISLE_WORRIES}</span><span>🍱 ごはん ${foods}こ</span></div>
-    <p class="sub">${msg}</p><div class="is-sea${night ? ' night' : ''}"><div class="is-land">${plots}</div></div>`;
+  $('#isle-body').innerHTML = `<div class="is-info"><span>💭 きょうの なやみ ${done} / ${ISLE_WORRIES}</span><span>🍱 ごはん ${foods}こ</span>${isleMuteBtn()}</div>
+    <p class="sub">${msg}</p><div class="is-sea${night ? ' night' : ''}"><div class="is-land">${out.length ? `<div class="is-park" id="isle-park"><div class="is-chat" id="isle-chat" style="z-index:40"></div>${
+      out.map(r => `<button class="is-walk" data-w="${esc(r.id)}" aria-label="${esc(r.name)}"><div class="fl">${isleLive(r, 'full')}</div></button>`).join('')}</div>` : ''}${plots}</div></div>`;
+  isleBindMute('#isle-body'); islePark(out);
   $$('#isle-body [data-r]').forEach(b => b.onclick = () => { sound.tap(); isleSel = b.dataset.r; isleSay = ''; go('isle-home'); });
   const n = $('#isle-new'); if (n) n.onclick = () => { sound.tap(); isleMake(null); };
 };
 
 /* ---------- じゅうにんの いえ ---------- */
-let isleSay = '';
+let isleSay = '', isleYum = ''; // つぎに いう こと・いま たべた もの
 const ISLE_ASK = { calc: 'おかいものの けいさんを てつだって くれる?', kanji: 'てがみの かんじが よめないんだ。おしえて くれる?', pref: 'りょこうに いきたいな。とどうふけんを おしえて くれる?' };
 RENDER['isle-home'] = () => {
   const s = isleOf(current), r = isleRes(isleSel);
@@ -173,10 +302,11 @@ RENDER['isle-home'] = () => {
   const own = ISLE_FOODS.filter(f => s.food[f.id] > 0);
   const say = isleSay || (sleep ? 'すう…すう…。また あした あそぼうね' : wi >= 0 ? ISLE_ASK[isleDay(current).w[wi].k] : 'おなかが すいたな。なにか たべたいな');
   isleSay = '';
+  const yum = isleYum; isleYum = '';
   $('#isle-hname').textContent = r.name;
-  $('#isle-hbody').innerHTML = `<div class="is-who">${isleSVG(r, { view: 'full', asleep: sleep })}</div>
-    <div class="is-say">${esc(say)}</div>
-    <div class="is-info"><span>💛 なかよし ${r.nk || 0}</span>${fed ? '<span>😋 おなか いっぱい</span>' : ''}</div>
+  $('#isle-hbody').innerHTML = `<button class="is-who" id="isle-who" aria-label="${esc(r.name)}に はなしかける">${isleLive(r, 'full', sleep)}${yum ? `<span class="is-yum">${yum}</span>` : ''}</button>
+    <div class="is-say" id="isle-hsay">${esc(say)}</div>
+    <div class="is-info"><span>💛 なかよし ${r.nk || 0}</span>${fed ? '<span>😋 おなか いっぱい</span>' : ''}${isleMuteBtn()}</div>
     ${wi >= 0 ? '<button class="btn main" id="isle-help">💭 なやみを たすける(3もん)</button>' : ''}
     ${fed ? '' : `<div class="is-box"><h3>🍱 ごはんを あげる(1日 1かい)</h3>${own.length ? `<div class="is-foods">${own.map(f =>
       `<button data-f="${f.id}"><i>${found.includes(f.id) ? '💛' : ate[f.id] ? '✓' : ''}</i><b>${f.e}</b>${f.name}<small>× ${s.food[f.id]}</small></button>`).join('')}</div>`
@@ -188,6 +318,14 @@ RENDER['isle-home'] = () => {
   const h = $('#isle-help'); if (h) h.onclick = () => { sound.tap(); h.disabled = true; islePlay(wi); };
   $('#isle-edit').onclick = () => { sound.tap(); isleMake(r.id); };
   $('#isle-wear').onclick = () => { sound.tap(); isleMake(r.id, 'fuku'); };
+  isleBindMute('#isle-hbody');
+  const live = $('#isle-who .live');
+  if (yum) live.classList.add('joy');
+  if (!sleep || yum) isleTalk(live, r, say); // ねている ときは しずかに
+  $('#isle-who').onclick = () => {
+    if (sleep) return;
+    const t = isleLine(r); $('#isle-hsay').textContent = t; replay(live, 'joy'); isleTalk(live, r, t);
+  };
   $$('#isle-hbody [data-f]').forEach(b => b.onclick = () => isleFeed(b.dataset.f));
 };
 function isleFeed(fid) {
@@ -201,25 +339,26 @@ function isleFeed(fid) {
     isleSay = first ? `わあ! ${f.name}、だいすき! すきなもの ずかんに のったよ` : `${f.name}、やっぱり だいすき!`;
     sound.fanfare();
   } else { isleSay = `もぐもぐ… ${f.name}、おいしいね! ありがとう`; sound.ok(); }
-  save(); RENDER['isle-home'](); window.scrollTo(0, 0);
+  isleYum = f.e;
+  save(); isleHush(); RENDER['isle-home'](); window.scrollTo(0, 0);
 }
 // すきな たべもの 3つ。けいさん・かんじ・とどうふけんから 1つずつ(いろいろな もんだいを とくと 見つかる)
 const isleLikes = () => ['calc', 'kanji', 'pref'].map(src => pick(ISLE_FOODS.filter(f => f.src === src)).id);
 
 /* ========== かおづくり ========== */
 let isleTab = 'kao', isleCat = '';
-const IS_TABS = [['kao', '🙂', 'かお'], ['kami', '💇', 'かみ'], ['me', '👀', 'め'], ['kuchi', '👄', 'くち'], ['kazari', '👓', 'かざり'], ['fuku', '👕', 'ふく']];
+const IS_TABS = [['kao', '🙂', 'かお'], ['kami', '💇', 'かみ'], ['me', '👀', 'め'], ['kuchi', '👄', 'くち'], ['kazari', '👓', 'かざり'], ['fuku', '👕', 'ふく'], ['koe', '🎤', 'こえ']];
 const isleRandom = () => ({
   face: { chin: pick(Object.keys(IS_CHIN)), skin: rnd(0, 5), hair: pick(Object.keys(IS_HAIR)), hcol: pick(IS_HCOL), eye: pick(Object.keys(IS_EYE).filter(k => k !== 'sleep')),
     brow: pick(Object.keys(IS_BROW)), mouth: pick(Object.keys(IS_MOUTH)), nose: pick(Object.keys(IS_NOSE)), extra: pick(Object.keys(IS_EXTRA)), dx: rnd(0, 2), dy: rnd(0, 2) },
-  tcol: pick(Object.keys(DU_COLORS)), bot: pick(['pants', 'shorts', 'skirt']), bcol: pick(Object.keys(DU_COLORS)), wear: {},
+  tcol: pick(Object.keys(DU_COLORS)), bot: pick(['pants', 'shorts', 'skirt']), bcol: pick(Object.keys(DU_COLORS)), wear: {}, vp: rnd(0, 3), vr: rnd(0, 2),
 });
 // つくりかけは まいかい ほぞんする(じかんが きても きえない)
 function isleMake(id, tab) {
   const s = isleOf(current), r = id && isleRes(id);
   if (!id && s.res.length >= isleSlots(s)) return;
   if (!s.draft || s.draft.id !== id) {
-    s.draft = r ? { id, name: r.name, face: Object.assign({}, r.face), tcol: r.tcol, bot: r.bot, bcol: r.bcol, wear: Object.assign({}, r.wear) }
+    s.draft = r ? { id, name: r.name, vp: isleVoiceOf(r).p, vr: isleVoiceOf(r).r, face: Object.assign({}, r.face), tcol: r.tcol, bot: r.bot, bcol: r.bcol, wear: Object.assign({}, r.wear) }
       : Object.assign({ id: null, name: '' }, isleRandom());
   }
   save(); isleTab = tab || 'kao'; isleCat = '';
@@ -233,7 +372,8 @@ RENDER['isle-make'] = () => {
 };
 function isleDrawMake() {
   const d = isleDraft(), f = d.face, closet = closetOf(current);
-  $('#isle-pv').innerHTML = isleSVG(d, { view: isleTab === 'fuku' ? 'full' : 'face' });
+  isleHush();
+  $('#isle-pv').innerHTML = isleLive(d, isleTab === 'fuku' ? 'full' : 'face');
   $('#isle-tabs').innerHTML = IS_TABS.map(([k, e, n]) => `<button data-t="${k}" class="${k === isleTab ? 'on' : ''}">${e}<small>${n}</small></button>`).join('');
   $$('#isle-tabs button').forEach(b => b.onclick = () => { sound.tap(); isleTab = b.dataset.t; isleDrawMake(); });
   const box = $('#isle-opts'); box.innerHTML = '';
@@ -268,6 +408,14 @@ function isleDrawMake() {
   } else if (isleTab === 'kuchi') {
     faces('くち', 'mouth', Object.keys(IS_MOUTH)); faces('はな', 'nose', Object.keys(IS_NOSE));
   } else if (isleTab === 'kazari') faces('かざり', 'extra', Object.keys(IS_EXTRA));
+  else if (isleTab === 'koe') {
+    const v = isleVoiceOf(d), test = () => { const x = isleDraft(); isleTalk($('#isle-pv .live'), x, `${x.name.trim() || 'まなびじま'}だよ。こんな こえで どうかな?`); };
+    sec('こえの たかさ', 'tx', IS_PITCH.map(([n], k) => [n, v.p === k, x => { x.vp = k; }]));
+    sec('はなす はやさ', 'tx', IS_RATE.map(([n], k) => [n, v.r === k, x => { x.vr = k; }]));
+    box.querySelectorAll('.is-opts button').forEach(b => b.addEventListener('click', test)); // えらんだら すぐ きける
+    box.insertAdjacentHTML('beforeend', `<button class="btn" id="isle-try">🎤 きいてみる</button>${isleMuted() ? '<p class="sub">いまは 🔇 おと なし だよ。しまの がめんで かえられるよ</p>' : ''}`);
+    $('#isle-try').onclick = test;
+  }
   else {
     // きほんの ふくと、きせかえで あつめた ふく(ふくは へらない。なんにんに きせても よい)
     const w = d.wear, mine = cat => DU_ITEMS.filter(x => x.cat === cat && closet[x.id]);
@@ -305,7 +453,7 @@ $('#isle-ok').onclick = () => {
   const s = isleOf(current), d = s.draft; if (!d) return;
   const name = $('#isle-name').value.normalize('NFKC').trim().slice(0, 10);
   if (!name) { sound.ng(); flash('なまえを いれてね'); $('#isle-name').scrollIntoView({ block: 'center' }); return; }
-  const look = { name, face: d.face, tcol: d.tcol, bot: d.bot, bcol: d.bcol, wear: d.wear };
+  const look = { name, face: d.face, tcol: d.tcol, bot: d.bot, bcol: d.bcol, wear: d.wear, vp: d.vp, vr: d.vr };
   let r = d.id && isleRes(d.id);
   if (r) { Object.assign(r, look); isleSay = 'どう? にあうかな?'; }
   else {
@@ -361,10 +509,11 @@ RENDER['isle-play'] = () => {
     head = v.prompt; body = v.body;
     opts = { cls: ' kchoices' + (v.big ? ' bigk' : ''), ans: Q.q.a, list: v.opts.map(o => [o, v.render(o)]) };
   }
-  $('#isle-pbody').innerHTML = `<div class="is-talk"><div class="is-mini">${isleSVG(r)}</div><div class="is-say" id="is-say">${esc(w.i ? 'ありがとう! つぎは これ' : 'これなんだけど、わかる?')}</div></div>
+  $('#isle-pbody').innerHTML = `<div class="is-talk"><div class="is-mini" id="is-mini">${isleLive(r, 'face')}</div><div class="is-say" id="is-say">${esc(w.i ? 'ありがとう! つぎは これ' : 'これなんだけど、わかる?')}</div></div>
     <div class="is-dots">${'💛'.repeat(w.i)}${'🤍'.repeat(ISLE_QS - w.i)}</div>
     <div class="playwrap" id="is-wrap"><div class="stage"><div class="qcard"><div class="qnum">${esc(head)}</div><div class="is-body">${body}</div><div class="feedback" id="is-fb"></div></div></div>
     <div class="${opts ? 'choices' + opts.cls : 'keypad'}" id="is-in"></div></div>`;
+  isleTalk($('#is-mini .live'), r, $('#is-say').textContent);
   $('#is-fb').addEventListener('animationend', e => e.currentTarget.classList.remove('show'));
   const box = $('#is-in');
   if (opts) opts.list.forEach(([key, html]) => {
@@ -412,6 +561,7 @@ function isleWrong() {
   const me = IP, Q = IP.qs[0];
   IP.miss++; sound.ng(); showFb('#is-fb', false); replay($('#is-wrap'), 'shake');
   $('#is-say').textContent = 'おしい! いっしょに かんがえよう';
+  const r = isleRes((islePlayW() || {}).r); if (r) isleTalk($('#is-mini .live'), r, $('#is-say').textContent);
   if (Q.t !== 'calc') return;
   IP.lock = true;
   if (IP.miss >= 3) $('#is-hint').innerHTML = 'ヒント: ' + fillTemplate(Q.it.q, Q.it.a);

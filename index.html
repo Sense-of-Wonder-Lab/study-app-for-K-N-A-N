@@ -701,7 +701,7 @@ button.kz{padding:0;cursor:pointer}
 .is-pv svg{height:100%;width:auto} .is-pv button{position:absolute;right:10px;bottom:10px;border-radius:14px;padding:10px 12px;font-size:16px;font-weight:800;background:var(--bg);color:var(--ink)}
 .is-name{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800}
 .is-name input{flex:1;min-width:0;font-size:22px;padding:10px 12px;border-radius:14px;border:3px solid var(--line);font-family:inherit;background:#fff;color:#3b2f2a;-webkit-user-select:text;user-select:text}
-.is-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.is-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .is-tabs button{background:var(--card);border-radius:14px;padding:8px 0;font-size:22px;box-shadow:0 3px 0 var(--line)} .is-tabs small{display:block;font-size:12px;font-weight:800}
 .is-tabs button.on{background:var(--accent);color:#fff}
 .is-opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -722,7 +722,35 @@ button.kz{padding:0;cursor:pointer}
 @media (orientation:landscape) and (min-width:900px){#s-isle-play .keypad,#s-isle-play .choices{align-self:center;height:min(470px,100%)}}
 @media (max-width:600px){#s-isle-play .kword,#s-isle-play .kslots{font-size:min(38px,5.5vh)} #s-isle-play .k3{gap:8px}}
 @media (min-width:700px){.is-land{grid-template-columns:repeat(4,minmax(0,1fr))} .is-opts{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
-@media (prefers-reduced-motion:reduce){.is-plot .bb.call{animation:none}}
+/* うごき: まばたき・口パク・からだ */
+.live .is-eyes{transform-box:fill-box;transform-origin:center;animation:is-blink 4.2s infinite;animation-delay:var(--d,0s)}
+@keyframes is-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.live .c-head{transform-origin:150px 182px;animation:is-head 3.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes is-head{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.live svg{transform-origin:50% 96%;animation:is-breath 2.8s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes is-breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,.985)}}
+.is-mo{opacity:0}
+.talk .is-mo{animation:is-flap .26s steps(1) infinite} .talk .is-mc{animation:is-flap .26s steps(1) -.13s infinite}
+@keyframes is-flap{0%{opacity:1}50%,100%{opacity:0}}
+.live.talk .c-head{animation:is-nod .52s ease-in-out infinite}
+@keyframes is-nod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(2px)}}
+.live.joy svg{animation:is-joy .42s ease-in-out 3}
+@keyframes is-joy{0%,100%{transform:translateY(0) scale(1.05,.93)}50%{transform:translateY(-9%) scale(.97,1.04)}}
+.live.nap .c-head{animation-duration:6s} .live.nap svg{animation-duration:5s}
+.is-who{background:none;color:inherit;padding:0;width:100%;position:relative}
+.is-yum{position:absolute;left:58%;top:30%;font-size:44px;animation:is-yum 1.3s forwards;pointer-events:none}
+@keyframes is-yum{0%{transform:translate(60px,30px) scale(1.2);opacity:0}25%{opacity:1}75%{transform:translate(-34px,10px) scale(.8);opacity:1}100%{transform:translate(-40px,6px) scale(.1);opacity:0}}
+.is-info button{background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;box-shadow:0 3px 0 var(--line);font-size:17px;font-weight:800}
+/* ひろば */
+.is-park{grid-column:1/-1;position:relative;height:178px;border-radius:26px;background:linear-gradient(transparent 58%,#efdcae 58%,#efdcae 90%,transparent 90%)}
+.is-chat{position:absolute;left:0;right:0;top:0;margin:auto;width:fit-content;max-width:100%;background:#fff;color:#3b2f2a;border-radius:16px;padding:6px 12px;font-size:15px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.is-chat:empty{display:none}
+.is-walk{position:absolute;bottom:var(--b,4px);left:calc(var(--x,.5) * (100% - 66px));width:66px;height:112px;padding:0;background:none;transition:left 0s linear}
+.is-walk .fl{width:100%;height:100%;transition:transform .2s} .is-walk .fl.l{transform:scaleX(-1)}
+.is-walk svg{width:100%;height:100%}
+.is-walk.go .live svg{animation:is-waddle .62s ease-in-out infinite}
+@keyframes is-waddle{0%,100%{transform:rotate(-5deg)}25%,75%{transform:translateY(-4%)}50%{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.is-plot .bb.call,.live svg,.live .c-head,.live .is-eyes,.live.talk .c-head,.live.joy svg,.is-walk.go .live svg,.is-yum{animation:none} .is-yum{opacity:0}}
 </style>
 </head>
 <body>
