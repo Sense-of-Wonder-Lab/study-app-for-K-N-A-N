@@ -626,7 +626,8 @@ let _duUid = 0;
 // outfit: { hair, top, bottom, dress, shoes, acc, hat, hand, pet, bg } (id) / opt.kira で キラキラ
 function charSVG(outfit, opt = {}) {
   const uid = ++_duUid;
-  const g = k => outfit[k] ? duItem(outfit[k]) : null;
+  // outfit の なかみは アイテムの id か、{ cat, shape, color } そのもの(しまの じゅうにん)
+  const g = k => !outfit[k] ? null : typeof outfit[k] === 'object' ? outfit[k] : duItem(outfit[k]);
   const hair = g('hair') || DU_STARTER.hair, top = g('top') || DU_STARTER.top, bottom = g('bottom') || DU_STARTER.bottom;
   const shoes = g('shoes') || DU_STARTER.shoes, dress = g('dress'), acc = g('acc'), hand = g('hand'), bg = g('bg'), hat = g('hat'), pet = g('pet');
   const vb = opt.viewBox || '0 0 300 420';
@@ -635,12 +636,13 @@ function charSVG(outfit, opt = {}) {
   s += `<ellipse cx="150" cy="400" rx="70" ry="9" fill="#000" opacity=".1"/>`;
   s += duHairBack(hair) + duBody();
   if (dress) s += duDress(dress); else s += duBottom(bottom) + duTop(top);
-  s += duShoes(shoes) + duHead() + duFace() + duHairFront(hair);
+  s += duShoes(shoes) + (opt.face || duHead() + duFace()) + duHairFront(hair);
   if (acc) s += duAcc(acc);
   if (hat) s += duHat(hat);
   if (hand) s += duHand(hand);
   if (pet) s += duPet(pet);
   if (opt.kira) s += [[40, 120, 12], [260, 90, 9], [250, 300, 13], [44, 290, 9], [150, 20, 8]].map(([x, y, r]) => `<path d="M${x},${y - r} L${x + r * .3},${y - r * .3} L${x + r},${y} L${x + r * .3},${y + r * .3} L${x},${y + r} L${x - r * .3},${y + r * .3} L${x - r},${y} L${x - r * .3},${y - r * .3} Z" fill="#ffd23f" stroke="#fff" stroke-width="2"/>`).join('');
+  if (opt.skin) s = s.split(DU_SKIN).join(opt.skin); // はだの いろ
   return s + '</svg>';
 }
 // アイテム ひとつの アイコン(ボタンや 一覧用)
