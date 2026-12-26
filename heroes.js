@@ -40,6 +40,7 @@ const HERO_TYPES = {
   kraken:   { name: 'クラーケン',    weapon: 'trident', pals: ['#c05a8a', '#5a6ac0', '#3a9a7a', '#3a2a4a'] },
   alien:    { name: 'エイリアン',    weapon: 'raygun',  pals: ['#7ad06a', '#a08ae0', '#5ac0d0', '#3a4a3a'] },
   astro:    { name: 'スペースナイト', weapon: 'laser',  pals: ['#e8ecf2', '#f0a03a', '#5a9af0', '#3a3a4a'], human: 1 },
+  pingpong: { name: 'ピンポン',      weapon: 'paddle',  pals: ['#e8473d', '#2f7fe0', '#2fae63', '#2a2a3a'], human: 1, noShield: 1 },
 };
 // それぞれの キャラの なまえ(色ちがいも べつの なまえ。4ばんめは ボス)
 const HERO_NAMES = {
@@ -71,6 +72,7 @@ const HERO_NAMES = {
   kraken: ['タコリアン', 'ディープイカ', 'リーフクラーケン', 'クラーケンロード'],
   alien: ['ピピリン', 'ポポリン', 'ププリン', 'ギャラクシーオウ'],
   astro: ['コスモナイト', 'サンナイト', 'スターナイト', 'ギャラクシーナイト'],
+  pingpong: ['スマッシュ', 'ドライブン', 'スピンエース', 'ピンポンキング'],
 };
 
 /* ---------- ぶき(右手に もつ。手の 位置は 152,138) ---------- */
@@ -115,6 +117,9 @@ function heroWeapon(kind, c) {
       <circle cx="198" cy="110" r="4" fill="#59f0ff" opacity=".7"/><circle cx="196" cy="100" r="2.5" fill="#59f0ff" opacity=".5"/>`;
     case 'firesword': return `<path d="M150,140 L176,36 L184,40 L160,142 Z" fill="#ffd23f" ${S}/><path d="M172,30 Q186,10 178,0 Q196,14 190,40 Q200,30 196,20 Q206,44 186,58 Z" fill="#ff7a2a" ${HL(2.5)}/><path d="M178,40 Q186,28 184,18 Q192,32 186,46 Z" fill="#ffe58a"/>
       <path d="M140,138 L170,146" ${HL(9)}/><path d="M140,138 L170,146" stroke="#e8473d" stroke-width="5" stroke-linecap="round"/><path d="M152,146 L147,166" ${HL(8)}/><path d="M152,146 L147,166" stroke="#7a3b2a" stroke-width="4" stroke-linecap="round"/>`;
+    case 'paddle': return `<path d="M151,146 L162,118" ${HL(13)}/><path d="M151,146 L162,118" stroke="${wood}" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="172" cy="92" rx="25" ry="28" transform="rotate(20 172 92)" fill="#c98a4a" ${HL(3.5)}/><ellipse cx="172" cy="92" rx="21" ry="24" transform="rotate(20 172 92)" fill="#d8323a"/>
+      <path d="M160,76 Q168,70 176,72" fill="none" stroke="#ff8a8a" stroke-width="4" stroke-linecap="round"/>`;
     case 'kunai': return `<path d="M150,142 L178,92 L186,98 L156,144 Z" fill="${steel}" ${S}/><path d="M150,146 L142,160" ${HL(8)}/><path d="M150,146 L142,160" stroke="#3b3550" stroke-width="4" stroke-linecap="round"/><circle cx="140" cy="164" r="5" fill="none" ${HL(3)}/>
       <g transform="translate(176 52) rotate(20)"><path d="M0,-16 L4,-4 L16,0 L4,4 L0,16 L-4,4 L-16,0 L-4,-4 Z" fill="${steel}" ${HL(3)}/><circle r="3.5" fill="${HERO_LINE}"/></g>`;
   }
@@ -462,6 +467,23 @@ Object.assign(HERO_HEADS, {
       suit: '#c9cfe0',
     };
   },
+  pingpong(c) {
+    const hair = '#2b2230';
+    return {
+      // ひだりてで トスした ボール
+      front: `<path d="M38,138 l-6,6 M46,140 l0,8 M54,138 l6,6" stroke="#f2c230" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="124" r="9" fill="#fff" ${HL(3)}/><path d="M41,120 Q44,117 48,118" fill="none" stroke="#c9cfd8" stroke-width="2" stroke-linecap="round"/>`,
+      shorts: '#2b2f45',
+      // ひざから したは はだ・しろい くつした・くつ
+      legs: `<path d="M78,164 L96,164 L96,178 L78,178 Z M104,164 L122,164 L122,178 L104,178 Z" fill="${SKIN}" ${HL(3)}/>
+        <path d="M76,176 L98,176 L98,182 Q98,190 88,190 L80,190 Q74,190 76,182 Z M102,176 L124,176 L124,182 Q126,190 120,190 L112,190 Q102,190 102,182 Z" fill="#fff" ${HL(3)}/>
+        <path d="M76,184 L98,184 M102,184 L124,184" stroke="${c}" stroke-width="3"/>`,
+      shirt: `<path d="M86,108 L100,122 L114,108" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M70,134 L130,134" stroke="#fff" stroke-width="4" opacity=".8"/>`,
+      head: `<path d="M56,70 Q50,40 64,34 L62,22 L76,30 L82,14 L94,26 L104,10 L112,26 L126,16 L128,32 L142,30 Q150,46 144,70 Z" fill="${hair}" ${HL()}/>
+        <path d="M64,62 Q100,52 136,62 Q140,104 100,108 Q60,104 64,62 Z" fill="${SKIN}" ${HL()}/>
+        <path d="M60,52 Q100,40 140,52 L140,64 Q100,52 60,64 Z" fill="#fff" ${HL(3)}/><path d="M62,58 Q100,46 138,58" fill="none" stroke="${c}" stroke-width="4"/>
+        ${heroEyes(84, 116, 78, { iris: '#2b2230' })}<path d="M88,94 Q100,102 112,94" fill="#fff" ${HL(3)}/>`,
+    };
+  },
   astro(c) {
     return {
       back: `<rect x="66" y="108" width="68" height="50" rx="10" fill="#9aa4b8" ${HL()}/>`,
@@ -497,10 +519,13 @@ function heroSVG(type, opt = {}) {
     if (boss) s += `<path d="M66,114 Q100,100 134,114 L132,130 Q100,140 68,130 Z" fill="#c9cfd8" ${HL(3.5)}/>`;
   } else {
     const bodyC = T.human ? c : (h.suit || c);
-    s += heroBody(bodyC, T.human ? null : belly, { armor: boss ? '#c9cfd8' : opt.armor, belt: type === 'wolf' || type === 'ninja' ? '#e0423a' : type === 'samurai' ? '#f2c230' : null });
+    s += heroBody(bodyC, T.human ? null : belly, { armor: boss && !T.noShield ? '#c9cfd8' : opt.armor, belt: type === 'wolf' || type === 'ninja' ? '#e0423a' : type === 'samurai' ? '#f2c230' : null });
+    if (h.legs) s += h.legs;
+    if (h.shorts) s += `<path d="M70,146 Q100,158 130,146 L128,166 L102,166 L100,158 L98,166 L72,166 Z" fill="${h.shorts}" ${HL(3)}/>`;
+    if (h.shirt) s += h.shirt;
     if (h.tigerShorts) s += `<path d="M70,146 Q100,158 130,146 L128,164 L72,164 Z" fill="#f2c230" ${HL(3)}/>${[0, 1, 2, 3].map(k => `<path d="M${80 + k * 13},150 l4,12" ${HL(3)}/>`).join('')}`;
   }
-  if (!opt.noShield && (boss || opt.shield)) s += heroShield(hshade(c, -0.15));
+  if (!opt.noShield && !T.noShield && (boss || opt.shield)) s += heroShield(hshade(c, -0.15));
   const armC = type === 'robot' || T.robo ? hshade(c, -0.3) : T.human ? c : (h.suit || c);
   s += heroArms(armC);
   s += heroWeapon(opt.weapon || T.weapon, c);
@@ -508,6 +533,7 @@ function heroSVG(type, opt = {}) {
   const fist = T.human ? (type === 'astro' ? '#dfe6ee' : SKIN) : armC;
   s += `<circle cx="152" cy="140" r="9.5" fill="${fist}" ${HL(3.5)}/>`;
   if (T.human) s += `<circle cx="50" cy="150" r="9" fill="${fist}" ${HL(3.5)}/>`;
+  s += h.front || '';
   s += h.head;
   if (boss) s += `<path d="M76,26 L72,4 L88,16 L100,-2 L112,16 L128,4 L124,26 Q100,20 76,26 Z" fill="#ffd23f" stroke="#a67c00" stroke-width="3" stroke-linejoin="round" transform="translate(0 4)"/>`;
   if (opt.kira) s += [[26, 40, 12], [176, 30, 10], [184, 150, 12], [18, 160, 9]].map(([x, y, r]) => `<path d="M${x},${y - r} L${x + r * .3},${y - r * .3} L${x + r},${y} L${x + r * .3},${y + r * .3} L${x},${y + r} L${x - r * .3},${y + r * .3} L${x - r},${y} L${x - r * .3},${y - r * .3} Z" fill="#ffd23f" stroke="#fff" stroke-width="2"/>`).join('');
