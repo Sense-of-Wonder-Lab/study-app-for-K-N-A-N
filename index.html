@@ -646,6 +646,58 @@ button.kz{padding:0;cursor:pointer}
 .h-q{font-size:22px;color:var(--ink)!important}
 #h-help.pulse{animation:hpulse 1.2s ease-in-out infinite;background:var(--accent2)}
 @keyframes hpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+/* ---------- まなびじま ---------- */
+.is-info{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:17px;font-weight:800}
+.is-info span{background:var(--card);border-radius:999px;padding:6px 14px;box-shadow:0 3px 0 var(--line)}
+.is-sea{background:linear-gradient(#bfe8ff,#7fcdf2);border-radius:28px;padding:14px;box-shadow:0 6px 0 var(--line);transition:background .6s}
+.is-land{background:#a9dc8b;border:8px solid #f5e2ad;border-radius:44px;padding:16px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.is-sea.night{background:linear-gradient(#232a5c,#3a4a8c)} .is-sea.night .is-land{background:#5b8a6a;border-color:#a99c80}
+.is-plot{position:relative;background:none;padding:26px 0 0;display:flex;flex-direction:column;align-items:center;min-width:0;min-height:138px;justify-content:flex-end;color:#3b2f2a}
+.is-plot:active{transform:translateY(3px)}
+.is-plot .hs{position:relative;width:104px;height:92px} .is-plot .hs>svg{width:100%;height:100%;display:block}
+.is-plot .fc{position:absolute;left:27px;top:38px;width:50px;height:50px;border-radius:50%;background:#fff8e2;overflow:hidden;border:3px solid #6b4a3f}
+.is-plot .fc svg{width:100%;height:100%;display:block}
+.is-plot .nm{background:#fffdf4;border-radius:999px;padding:3px 10px;font-size:15px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.is-plot .bb{position:absolute;top:0;right:4px;z-index:1;background:#fff;border-radius:16px;padding:4px 9px;font-size:20px;line-height:1.2;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.is-plot .bb.call{animation:bob 1.6s ease-in-out infinite}
+.is-plot.new,.is-plot.lock{border:4px dashed rgba(255,255,255,.75);border-radius:22px;justify-content:center;padding:8px;font-size:16px;font-weight:800;gap:4px}
+.is-plot.new b{font-size:40px;line-height:1;color:#fff} .is-plot.lock{opacity:.65}
+.is-talk{display:flex;align-items:center;gap:12px}
+.is-say{flex:1;min-width:0;background:var(--card);border-radius:22px;padding:14px 16px;font-size:20px;font-weight:800;line-height:1.45;box-shadow:0 4px 0 var(--line);overflow-wrap:anywhere}
+.is-who{height:min(300px,34vh);display:flex;justify-content:center} .is-who svg{height:100%;width:auto}
+.is-mini{width:92px;height:100px;flex:none} .is-mini svg{width:100%;height:100%}
+.is-box{background:var(--card);border-radius:22px;padding:14px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;gap:10px}
+.is-box h3{margin:0;font-size:19px}
+.is-foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.is-foods>*{position:relative;background:var(--bg);color:var(--ink);border-radius:16px;padding:8px 4px;font-size:13px;font-weight:700;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.is-foods b{font-size:36px;line-height:1.15} .is-foods i{position:absolute;top:4px;right:6px;font-style:normal;font-size:14px}
+.is-foods button:disabled{opacity:.45}
+.is-pv{background:var(--card);border-radius:24px;box-shadow:0 5px 0 var(--line);height:min(250px,28vh);display:flex;justify-content:center;position:sticky;top:0;z-index:2;padding:6px}
+.is-pv svg{height:100%;width:auto} .is-pv button{position:absolute;right:10px;bottom:10px;border-radius:14px;padding:10px 12px;font-size:16px;font-weight:800;background:var(--bg);color:var(--ink)}
+.is-name{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800}
+.is-name input{flex:1;min-width:0;font-size:22px;padding:10px 12px;border-radius:14px;border:3px solid var(--line);font-family:inherit;background:#fff;color:#3b2f2a;-webkit-user-select:text;user-select:text}
+.is-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.is-tabs button{background:var(--card);border-radius:14px;padding:8px 0;font-size:22px;box-shadow:0 3px 0 var(--line)} .is-tabs small{display:block;font-size:12px;font-weight:800}
+.is-tabs button.on{background:var(--accent);color:#fff}
+.is-opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.is-opts button{background:var(--bg);border:4px solid transparent;border-radius:16px;padding:2px;aspect-ratio:1;font-size:15px;font-weight:800;color:var(--ink);overflow:hidden}
+.is-opts button svg{width:100%;height:100%;display:block} .is-opts button.on{border-color:var(--accent)}
+.is-opts.sw{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))} .is-opts.sw button{box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.is-opts.sw button.on{box-shadow:0 0 0 3px var(--card),inset 0 0 0 2px rgba(0,0,0,.15)}
+.is-opts.tx button{aspect-ratio:auto;padding:12px 2px}
+.is-dots{text-align:center;font-size:24px;letter-spacing:6px}
+#s-isle-play .is-body{display:flex;flex-direction:column;align-items:center;gap:4px} #s-isle-play .is-img svg{width:min(190px,22vh);height:min(190px,22vh)}
+/* なやみ: がめんの たかさに おさめる(たりない ときは ボタンが ちぢむ) */
+#s-isle-play.on{flex:none;height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));gap:8px;overflow-y:auto}
+#s-isle-play .playwrap{min-height:0;gap:10px} #s-isle-play .stage{flex:none} #s-isle-play .qcard{padding:8px 14px}
+#s-isle-play .correct-ans:empty{min-height:0}
+#s-isle-play .keypad,#s-isle-play .choices{flex:1 1 auto;min-height:190px;max-height:470px;grid-auto-rows:1fr;margin-top:0;gap:8px}
+#s-isle-play .keypad button,#s-isle-play .choices button{padding:0 6px;min-height:0}
+@media (max-height:700px){#s-isle-play .is-mini{width:58px;height:62px} #s-isle-play .is-say{font-size:17px;padding:8px 14px} #s-isle-play .is-dots{font-size:17px;line-height:1.1} #s-isle-play .is-img svg{width:140px;height:110px} #s-isle-play .qp{font-size:18px;line-height:1.2;margin:0} #s-isle-play .correct-ans{font-size:18px}}
+@media (orientation:landscape) and (min-width:900px){#s-isle-play .keypad,#s-isle-play .choices{align-self:center;height:min(470px,100%)}}
+@media (max-width:600px){#s-isle-play .kword,#s-isle-play .kslots{font-size:min(38px,5.5vh)} #s-isle-play .k3{gap:8px}}
+@media (min-width:700px){.is-land{grid-template-columns:repeat(4,minmax(0,1fr))} .is-opts{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
+@media (prefers-reduced-motion:reduce){.is-plot .bb.call{animation:none}}
 </style>
 </head>
 <body>
@@ -698,6 +750,7 @@ button.kz{padding:0;cursor:pointer}
       <button class="big" data-go="kanji"><span class="emoji">📝</span>かんじ<span class="note">パーツを あつめて かんじを つくろう</span></button>
       <button class="big" data-go="hira-menu"><span class="emoji">🔬</span>ひらめきラボ<span class="note">よそうして たしかめよう</span></button>
       <button class="big" data-go="zukan" id="home-zk-btn"></button>
+      <button class="big" data-go="isle" id="home-isle-btn"></button>
     </div>
   </section>
 
@@ -884,6 +937,40 @@ button.kz{padding:0;cursor:pointer}
     <div class="h-body" id="hira-body"></div>
   </section>
 
+  <!-- まなびじま -->
+  <section class="screen" id="s-isle">
+    <div class="bar">
+      <button class="back" data-go="home">← もどる</button>
+      <div class="timebox"><div class="lbl"><span>まなびじま</span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
+    </div>
+    <div id="isle-body" style="display:contents"></div>
+  </section>
+  <section class="screen" id="s-isle-home">
+    <div class="bar">
+      <button class="back" data-go="isle">← もどる</button>
+      <div class="timebox"><div class="lbl"><span id="isle-hname"></span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
+    </div>
+    <div id="isle-hbody" style="display:contents"></div>
+  </section>
+  <section class="screen" id="s-isle-make">
+    <div class="bar">
+      <button class="back" id="isle-mback">← もどる</button>
+      <div class="timebox"><div class="lbl"><span>かおづくり</span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
+    </div>
+    <div class="is-pv"><div id="isle-pv" style="height:100%"></div><button id="isle-rnd">🎲 おまかせ</button></div>
+    <label class="is-name">なまえ<input type="text" id="isle-name" maxlength="10" autocomplete="off" placeholder="なまえを いれてね"></label>
+    <div class="is-tabs" id="isle-tabs"></div>
+    <div id="isle-opts" style="display:flex;flex-direction:column;gap:12px"></div>
+    <button class="btn main" id="isle-ok">できた!</button>
+  </section>
+  <section class="screen" id="s-isle-play">
+    <div class="bar">
+      <button class="back" data-go="isle">← もどる</button>
+      <div class="timebox"><div class="lbl"><span id="isle-ptitle"></span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
+    </div>
+    <div id="isle-pbody" style="display:contents"></div>
+  </section>
+
   <!-- おしまい -->
   <section class="screen" id="s-timeup">
     <div class="timeup">
@@ -924,5 +1011,6 @@ button.kz{padding:0;cursor:pointer}
 <script src="app.js"></script>
 <script src="kanji.js"></script>
 <script src="hirameki.js"></script>
+<script src="island.js"></script>
 </body>
 </html>

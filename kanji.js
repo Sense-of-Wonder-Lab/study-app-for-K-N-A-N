@@ -248,12 +248,8 @@ function startKanji(g, t) {
 function kWord(w, h, cls) {
   return [...w].map((ch, i) => i === h ? `<b class="${cls || 'hl'}">${esc(ch)}</b>` : esc(ch)).join('');
 }
-function showKanjiQ() {
-  $('#kp-fb').classList.remove('show');
-  locked = false;
-  const q = game.items[game.i];
-  $('#kp-gauge i').style.width = (game.i / SET_SIZE * 100) + '%';
-  $('#kp-count').textContent = `${game.i + 1} / ${SET_SIZE}`;
+// もんだい 1つぶんの 見せかた(しまの なやみでも つかう)
+function kanjiView(q) {
   let prompt = '', body = '', opts = shuffle([q.a].concat(q.o)), render, big = false;
   const radOpt = n => `<span class="ropt">${radSVG(n)}<small>${esc(n)}</small></span>`;
   const kanjiOpt = k => kanjiSVG(k, 'kopt');
@@ -267,6 +263,15 @@ function showKanjiQ() {
     case '6': prompt = 'おくりがなが ただしいのは?'; body = `<div class="kword kana">${esc(q.r)}</div>`; render = txt; break;
     case '7': prompt = '□に はいる かんじは?'; body = `<div class="kword">${kWord(q.w.slice(0, q.h) + '□' + q.w.slice(q.h + 1), q.h, 'blank')}</div><div class="kreading">${esc(q.r)}</div>`; render = txt; big = true; break;
   }
+  return { prompt, body, opts, render, big };
+}
+function showKanjiQ() {
+  $('#kp-fb').classList.remove('show');
+  locked = false;
+  const q = game.items[game.i];
+  $('#kp-gauge i').style.width = (game.i / SET_SIZE * 100) + '%';
+  $('#kp-count').textContent = `${game.i + 1} / ${SET_SIZE}`;
+  const { prompt, body, opts, render, big } = kanjiView(q);
   $('#kp-prompt').textContent = prompt;
   $('#kp-body').innerHTML = body;
   const box = $('#kp-choices');

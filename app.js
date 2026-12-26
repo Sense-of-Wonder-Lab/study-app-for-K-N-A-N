@@ -29,6 +29,7 @@ function defaultData() {
     zukan: {},   // { profileId: { monsterId: { n, kira, first } } }
     closet: {},  // { profileId: { itemId: { n, kira, first } } }  きせかえ
     kparts: {}, kanji: {}, krec: {},  // かんじの パーツ・ずかん・きろく
+    hira: {}, isle: {},  // ひらめきラボ・まなびじま
     outfit: {},  // { profileId: { hair, top, bottom, dress, shoes, acc, hand, bg } }
     ta: {},      // { profileId: { levelId: best } }
   };
@@ -38,7 +39,7 @@ function load() {
   try { DB = JSON.parse(localStorage.getItem(STORE_KEY)) || defaultData(); }
   catch (e) { DB = defaultData(); }
   // 古いバージョンのデータに足りない項目を補う
-  DB.zukan = DB.zukan || {}; DB.ta = DB.ta || {}; DB.closet = DB.closet || {}; DB.outfit = DB.outfit || {}; DB.kparts = DB.kparts || {}; DB.kanji = DB.kanji || {}; DB.krec = DB.krec || {}; DB.records = DB.records || {}; DB.usage = DB.usage || {};
+  DB.zukan = DB.zukan || {}; DB.ta = DB.ta || {}; DB.closet = DB.closet || {}; DB.outfit = DB.outfit || {}; DB.kparts = DB.kparts || {}; DB.kanji = DB.kanji || {}; DB.krec = DB.krec || {}; DB.records = DB.records || {}; DB.usage = DB.usage || {}; DB.hira = DB.hira || {}; DB.isle = DB.isle || {};
   DB.profiles.forEach((p, i) => { if (!p.theme) p.theme = ['sora', 'sakura', 'mori', 'yume'][i % 4]; if (p.title === undefined) p.title = ''; if (!p.style) p.style = p.id === 'p2' ? 'dressup' : 'monster';
     if (!p.lv) p.lv = Math.min(6, Math.max(1, p.grade || 1));
     if (!p.klv) p.klv = p.lv;
@@ -1153,7 +1154,7 @@ RENDER.parent = () => {
     if (del) del.onclick = () => {
       if (!confirm(`${p.name}を削除しますか?記録とずかんも消えます。`)) return;
       DB.profiles = DB.profiles.filter(x => x !== p);
-      ['usage', 'records', 'zukan', 'ta', 'closet', 'outfit', 'kparts', 'kanji', 'krec'].forEach(k => delete DB[k][p.id]);
+      ['usage', 'records', 'zukan', 'ta', 'closet', 'outfit', 'kparts', 'kanji', 'krec', 'hira', 'isle'].forEach(k => delete DB[k][p.id]);
       save(); RENDER.parent();
     };
   });
