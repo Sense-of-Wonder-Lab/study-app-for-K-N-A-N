@@ -86,9 +86,36 @@ function charInfo(id) {
   const m = MONSTERS.find(x => x.id === id) || ALL_MONSTERS.find(x => x.id === id);
   return { id, name: m.name, boss: m.boss, svg: o => monsterSVG(m, o || {}) };
 }
+/* ---------- ⭐あつめ ごほうび ----------
+ * けいさんの ⭐(どの レベル・あそびかたで とった ⭐も)の ごうけいが ふえると もらえる キャラ。
+ * いまの ごほうびは そのままで、やり込みの もくひょうとして たしている
+ */
+const STAR_REWARDS = [[15, 'hero_pingpong_0'], [40, 'hero_pingpong_1'], [80, 'hero_pingpong_2'], [150, 'hero_pingpong_3']];
+const STAR_GROUP = { star: true, emoji: '⭐', name: '⭐あつめ ごほうび' };
+function totalStars(pid) {
+  const rec = DB.records[pid] || {};
+  let n = 0;
+  CALC_LEVELS.forEach(l => rewardModes(l.id).forEach(md => {
+    const r = rec[l.id + '_' + (md.rec || md.key)]; if (!r) return;
+    n += md.tiers.filter(t => md.kind === 'time' ? r.time != null && r.time <= t : (r.count || 0) >= t).length;
+  }));
+  return n;
+}
+// まだ もらっていない ⭐あつめ ごほうびを わたして、あたらしく もらった id を かえす(かいじゅうモードのみ)
+function checkStarRewards() {
+  if (!current || isDress()) return [];
+  const z = zukanOf(current), stars = totalStars(current), fresh = [];
+  STAR_REWARDS.forEach(([need, id]) => { if (stars >= need && !z[id]) { z[id] = { n: 1, kira: false, first: today() }; fresh.push(id); } });
+  if (fresh.length) save();
+  return fresh;
+}
+function starRewardBadge() {
+  const fresh = checkStarRewards();
+  if (fresh.length) $('#r-badges').insertAdjacentHTML('beforeend', `<span class="badge kira">⭐あつめ ごほうび! ${fresh.map(id => esc(charInfo(id).name)).join('・')} が なかまに なった!</span>`);
+}
 // ずかんに のる キャラ ぜんぶ(けいさん + とどうふけん)
 function allMonsterIds() {
-  const ids = [];
+  const ids = STAR_REWARDS.map(x => x[1]);
   CALC_LEVELS.forEach(l => { const r = REWARD.monster[l.id]; if (r) Object.values(r).forEach(a => a.forEach(x => ids.includes(x) || ids.push(x))); });
   MONSTERS.filter(m => /^q\d/.test(m.level)).forEach(m => ids.push(m.id));
   return ids;
