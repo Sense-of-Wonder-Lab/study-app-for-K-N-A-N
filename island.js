@@ -151,18 +151,28 @@ function isleLive(r, view, asleep) {
  */
 const IS_PITCH = [['ひくい', 0.4], ['ふつう', 1.1], ['たかい', 1.6], ['すごく たかい', 2]];
 const IS_RATE = [['ゆっくり', 0.8], ['ふつう', 1.15], ['はやい', 1.6]];
-const isleVoiceOf = r => ({ p: IS_PITCH[r.vp] ? r.vp : isleHash(r.id) % 4, r: IS_RATE[r.vr] ? r.vr : isleHash(r.id + 'r') % 3 });
+const IS_STYLE = ['ふつう', 'かくかく'];
+const isleVoiceOf = r => ({ p: IS_PITCH[r.vp] ? r.vp : isleHash(r.id) % 4, r: IS_RATE[r.vr] ? r.vr : isleHash(r.id + 'r') % 3, s: IS_STYLE[r.vs] ? r.vs : 0 });
 const isleMuted = () => { const p = current && profile(current); return !!(p && p.isleMute); };
 sound.muted = () => screen.startsWith('isle') && isleMuted();
 const isleTTS = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined' ? speechSynthesis : null;
 const isleJa = () => { try { return isleTTS && isleTTS.getVoices().find(v => /^ja/i.test(v.lang) && v.localService); } catch (e) { return null; } };
 isleJa(); // こえの 一覧は あとから とどくので、さきに よんでおく
 let isleNoVoice = false; // こえが でない きかいと わかったら、つぎからは すぐ「ぽぽぽ」
+// かくかく: かなを 2音ずつ「、」で くぎって、ぼうよみに する。漢字と 数は 読みが かわるので きらない
+function isleKaku(say) {
+  const s = isleOf(current), names = [profile(current).name].concat(s.res.map(x => x.name));
+  const one = '[ぁ-ゖァ-ヺ][ぁぃぅぇぉゃゅょゎァィゥェォャュョヮー]*', cut = new RegExp(`(?:${one}){1,2}[んっンッ]?|[0-9]+(?:\\.[0-9]+)?|[^ぁ-ゖァ-ヺ0-9]+`, 'g');
+  return say.split(/(\d+\.\d+)|[\s\p{P}]+/u).filter(Boolean).map(w => {
+    const wa = !names.includes(w) && (/[^は]は$/.test(w) || (w.endsWith('は') && names.includes(w.slice(0, -1)))); // 「きょうは」の「は」は「わ」と よむ
+    return (wa ? w.slice(0, -1) + 'わ' : w).match(cut).join('、');
+  }).join('、');
+}
 let ITalk = null; // いま しゃべっている { el, u, timers }
 function isleHush() {
   const t = ITalk; if (!t) return;
   ITalk = null;
-  t.timers.forEach(clearTimeout); t.el.classList.remove('talk');
+  t.timers.forEach(clearTimeout); t.el.classList.remove('talk', 'kaku');
   if (t.u) { try { isleTTS.cancel(); } catch (e) {} }
 }
 // el(.live)の くちを うごかしながら しゃべる。done は おわった とき
@@ -173,14 +183,15 @@ function isleTalk(el, r, text, done) {
   const say = text.replace(/[^\p{L}\p{N}\p{P}\sー]/gu, ''), chars = [...say].filter(c => /[\p{L}\p{N}]/u.test(c)).slice(0, 60);
   const t = ITalk = { el, u: null, timers: [] }, later = (f, ms) => t.timers.push(setTimeout(() => { if (ITalk === t) f(); }, ms));
   const end = () => { if (ITalk !== t) return; t.u = null; isleHush(); if (done) done(); };
-  const v = isleVoiceOf(r), step = 95 / IS_RATE[v.r][1];
+  const v = isleVoiceOf(r), kaku = v.s === 1, step = (kaku ? 140 : 95) / IS_RATE[v.r][1];
+  el.classList.toggle('kaku', kaku);
   const mouth = () => { el.classList.add('talk'); later(end, chars.length * step + 200); };
-  const popo = () => { mouth(); chars.forEach((c, i) => { if (i % 2 === 0) later(() => sound.blip(190 * (1 + v.p) * (1 + (c.codePointAt(0) % 7) / 14)), i * step); }); };
+  const popo = () => { mouth(); chars.forEach((c, i) => { if (i % 2 === 0) later(() => sound.blip(190 * (1 + v.p) * (kaku ? 1.2 : 1 + (c.codePointAt(0) % 7) / 14)), i * step); }); };
   const voice = !isleNoVoice && isleJa();
   if (isleMuted()) mouth();
   else if (!voice) popo();
   else {
-    const u = t.u = new SpeechSynthesisUtterance(say);
+    const u = t.u = new SpeechSynthesisUtterance(kaku ? isleKaku(say) : say);
     u.voice = voice; u.lang = voice.lang; u.pitch = IS_PITCH[v.p][1]; u.rate = IS_RATE[v.r][1];
     let began = false;
     const giveUp = () => { if (ITalk !== t || !t.u) return; t.u = null; isleNoVoice = true; try { isleTTS.cancel(); } catch (e) {} popo(); };
@@ -190,7 +201,7 @@ function isleTalk(el, r, text, done) {
     const speak = () => { try { isleTTS.resume(); isleTTS.speak(u); } catch (e) { giveUp(); } };
     if (wasVoice) later(speak, 80); else speak(); // けした すぐ あとは きこえない きかいが ある
     later(() => { if (!began) giveUp(); }, 2500);
-    later(end, 4000 + say.length * 450);          // おわりの しらせが こない ときの ため
+    later(end, 4000 + u.text.length * 450);          // おわりの しらせが こない ときの ため
   }
 }
 // がめんが かわる・かくれる ときは すぐ だまる
@@ -351,14 +362,14 @@ const IS_TABS = [['kao', '🙂', 'かお'], ['kami', '💇', 'かみ'], ['me', '
 const isleRandom = () => ({
   face: { chin: pick(Object.keys(IS_CHIN)), skin: rnd(0, 5), hair: pick(Object.keys(IS_HAIR)), hcol: pick(IS_HCOL), eye: pick(Object.keys(IS_EYE).filter(k => k !== 'sleep')),
     brow: pick(Object.keys(IS_BROW)), mouth: pick(Object.keys(IS_MOUTH)), nose: pick(Object.keys(IS_NOSE)), extra: pick(Object.keys(IS_EXTRA)), dx: rnd(0, 2), dy: rnd(0, 2) },
-  tcol: pick(Object.keys(DU_COLORS)), bot: pick(['pants', 'shorts', 'skirt']), bcol: pick(Object.keys(DU_COLORS)), wear: {}, vp: rnd(0, 3), vr: rnd(0, 2),
+  tcol: pick(Object.keys(DU_COLORS)), bot: pick(['pants', 'shorts', 'skirt']), bcol: pick(Object.keys(DU_COLORS)), wear: {}, vp: rnd(0, 3), vr: rnd(0, 2), vs: 0,
 });
 // つくりかけは まいかい ほぞんする(じかんが きても きえない)
 function isleMake(id, tab) {
   const s = isleOf(current), r = id && isleRes(id);
   if (!id && s.res.length >= isleSlots(s)) return;
   if (!s.draft || s.draft.id !== id) {
-    s.draft = r ? { id, name: r.name, vp: isleVoiceOf(r).p, vr: isleVoiceOf(r).r, face: Object.assign({}, r.face), tcol: r.tcol, bot: r.bot, bcol: r.bcol, wear: Object.assign({}, r.wear) }
+    s.draft = r ? { id, name: r.name, vp: isleVoiceOf(r).p, vr: isleVoiceOf(r).r, vs: isleVoiceOf(r).s, face: Object.assign({}, r.face), tcol: r.tcol, bot: r.bot, bcol: r.bcol, wear: Object.assign({}, r.wear) }
       : Object.assign({ id: null, name: '' }, isleRandom());
   }
   save(); isleTab = tab || 'kao'; isleCat = '';
@@ -412,6 +423,7 @@ function isleDrawMake() {
     const v = isleVoiceOf(d), test = () => { const x = isleDraft(); isleTalk($('#isle-pv .live'), x, `${x.name.trim() || 'まなびじま'}だよ。こんな こえで どうかな?`); };
     sec('こえの たかさ', 'tx', IS_PITCH.map(([n], k) => [n, v.p === k, x => { x.vp = k; }]));
     sec('はなす はやさ', 'tx', IS_RATE.map(([n], k) => [n, v.r === k, x => { x.vr = k; }]));
+    sec('はなしかた', 'tx', IS_STYLE.map((n, k) => [n, v.s === k, x => { x.vs = k; }]));
     box.querySelectorAll('.is-opts button').forEach(b => b.addEventListener('click', test)); // えらんだら すぐ きける
     box.insertAdjacentHTML('beforeend', `<button class="btn" id="isle-try">🎤 きいてみる</button>${isleMuted() ? '<p class="sub">いまは 🔇 おと なし だよ。しまの がめんで かえられるよ</p>' : ''}`);
     $('#isle-try').onclick = test;
@@ -453,7 +465,7 @@ $('#isle-ok').onclick = () => {
   const s = isleOf(current), d = s.draft; if (!d) return;
   const name = $('#isle-name').value.normalize('NFKC').trim().slice(0, 10);
   if (!name) { sound.ng(); flash('なまえを いれてね'); $('#isle-name').scrollIntoView({ block: 'center' }); return; }
-  const look = { name, face: d.face, tcol: d.tcol, bot: d.bot, bcol: d.bcol, wear: d.wear, vp: d.vp, vr: d.vr };
+  const look = { name, face: d.face, tcol: d.tcol, bot: d.bot, bcol: d.bcol, wear: d.wear, vp: d.vp, vr: d.vr, vs: d.vs };
   let r = d.id && isleRes(d.id);
   if (r) { Object.assign(r, look); isleSay = 'どう? にあうかな?'; }
   else {

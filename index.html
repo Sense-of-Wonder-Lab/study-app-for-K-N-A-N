@@ -709,7 +709,7 @@ button.kz{padding:0;cursor:pointer}
 .is-opts button svg{width:100%;height:100%;display:block} .is-opts button.on{border-color:var(--accent)}
 .is-opts.sw{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))} .is-opts.sw button{box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
 .is-opts.sw button.on{box-shadow:0 0 0 3px var(--card),inset 0 0 0 2px rgba(0,0,0,.15)}
-.is-opts.tx button{aspect-ratio:auto;padding:12px 2px}
+.is-opts.tx button{aspect-ratio:auto;padding:12px 0;font-size:14px}
 .is-dots{text-align:center;font-size:24px;letter-spacing:6px}
 #s-isle-play .is-body{display:flex;flex-direction:column;align-items:center;gap:4px} #s-isle-play .is-img svg{width:min(190px,22vh);height:min(190px,22vh)}
 /* なやみ: がめんの たかさに おさめる(たりない ときは ボタンが ちぢむ) */
@@ -732,7 +732,7 @@ button.kz{padding:0;cursor:pointer}
 .is-mo{opacity:0}
 .talk .is-mo{animation:is-flap .26s steps(1) infinite} .talk .is-mc{animation:is-flap .26s steps(1) -.13s infinite}
 @keyframes is-flap{0%{opacity:1}50%,100%{opacity:0}}
-.live.talk .c-head{animation:is-nod .52s ease-in-out infinite}
+.live.talk .c-head{animation:is-nod .52s ease-in-out infinite} .live.talk.kaku .c-head{animation-timing-function:steps(2,jump-none)}
 @keyframes is-nod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(2px)}}
 .live.joy svg{animation:is-joy .42s ease-in-out 3}
 @keyframes is-joy{0%,100%{transform:translateY(0) scale(1.05,.93)}50%{transform:translateY(-9%) scale(.97,1.04)}}
