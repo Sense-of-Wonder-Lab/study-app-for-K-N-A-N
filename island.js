@@ -226,6 +226,8 @@ function isleLine(r) {
   ];
   if (other) L.push(`${other.name}と いっしょに あそびたいな`, `ねえねえ、${other.name}は どこかな?`);
   if (found.length) { const f = pick(found); L.push(`${f.name}、また たべたいな`, `ゆめの なかで ${f.name}を 100こ たべたよ`); }
+  const toys = decoState(current).deco.map(p => decoOf(p.k)).filter(Boolean);
+  if (toys.length) L.push(isleDecoLine(pick(toys)), `${pick(toys).name}の まわりで あそぼうよ`);
   if (isleWorry(r) >= 0) L.push(`あのね、${kid}に そうだんが あるんだ`, 'うーん、こまったなあ');
   else if (isleFed(r)) L.push('おなか いっぱい! しあわせ〜');
   else L.push('おなかが ぐうって なったよ');
@@ -234,19 +236,24 @@ function isleLine(r) {
 }
 
 /* ---------- ひろばを あるく ---------- */
+// ひろばの たかさの うち、うえの DECO_TOP % は そらがわ(せの たかい ものの ための よゆう)、のこりが おく 5ます
+const DECO_TOP = 26;
 let isleWalkT = 0; // かわったら まえの さんぽは おしまい
 function islePark(list) {
   const T = ++isleWalkT, park = $('#isle-park'), chat = $('#isle-chat'); if (!park) return;
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const toys = decoState(current).deco.filter(p => decoOf(p.k));
   let talkUntil = 0;
+  const put = w => { w.b.style.setProperty('--x', w.x); w.b.style.setProperty('--y', w.y); w.b.style.zIndex = 15 + Math.round(w.y) * 10; };
   const ws = list.map((r, k) => {
-    const b = park.querySelector(`[data-w="${r.id}"]`), w = { r, b, fl: b.querySelector('.fl'), x: (k + 0.5) / list.length, t: 0 };
-    b.style.setProperty('--x', w.x); b.style.setProperty('--b', `${2 + (k * 7) % 22}px`); b.style.zIndex = 30 - (k * 7) % 22;
+    const b = park.querySelector(`[data-w="${r.id}"]`), w = { r, b, fl: b.querySelector('.fl'), x: (k + 0.5) / list.length, y: [4, 3, 4, 2][k % 4], t: 0 };
+    put(w);
     b.onclick = () => {
       // いま いる ところで とまって、こっちを むいて しゃべる
       const pr = park.getBoundingClientRect(), br = b.getBoundingClientRect();
       w.x = Math.max(0, Math.min(1, (br.left - pr.left) / (pr.width - br.width)));
-      clearTimeout(w.t); b.style.transitionDuration = '0s'; b.style.setProperty('--x', w.x); b.classList.remove('go'); w.fl.classList.remove('l');
+      w.y = Math.max(0, Math.min(DECO_H - 1, DECO_H - 1 - (pr.bottom - br.bottom) / (pr.height * (100 - DECO_TOP) / 100 / DECO_H)));
+      clearTimeout(w.t); b.style.transitionDuration = '0s'; put(w); b.classList.remove('go'); w.fl.classList.remove('l');
       const text = isleLine(r); show(r, text, 6000);
       isleTalk(w.fl.firstElementChild, r, text);
       next(w, 5000);
@@ -260,26 +267,31 @@ function islePark(list) {
   const next = (w, ms) => { w.t = setTimeout(() => step(w), ms); };
   const step = w => {
     if (T !== isleWalkT || screen !== 'isle') return;
-    const to = Math.random(), d = Math.abs(to - w.x), ms = 900 + d * 9000;
+    // ときどき かざりを 見に いく
+    const toy = toys.length && Math.random() < 0.45 ? pick(toys) : null, d = toy && decoOf(toy.k);
+    const to = toy ? Math.max(0, Math.min(1, (toy.x + (Math.random() < 0.5 ? 0 : d.w)) / DECO_W)) : Math.random();
+    const y = toy ? toy.y : Math.max(1, Math.min(DECO_H - 1, Math.round(w.y) + rnd(-1, 1)));
+    const ms = 900 + Math.hypot(to - w.x, (y - w.y) * 0.12) * 9000;
     w.fl.classList.toggle('l', to < w.x); w.b.classList.add('go');
-    w.b.style.transitionDuration = ms + 'ms'; w.b.style.setProperty('--x', w.x = to);
+    w.b.style.transitionDuration = ms + 'ms'; w.x = to; w.y = y; put(w);
     w.t = setTimeout(() => {
       if (T !== isleWalkT) return;
       w.b.classList.remove('go');
       // ときどき ひとりごと(文字だけ。こえは おした ときだけ)
-      if (Date.now() > talkUntil && Math.random() < 0.35) show(w.r, isleLine(w.r), 4500);
+      if (Date.now() > talkUntil && Math.random() < (toy ? 0.6 : 0.35)) show(w.r, toy ? isleDecoLine(d) : isleLine(w.r), 4500);
       next(w, 1500 + Math.random() * 3500);
     }, ms);
   };
   if (!still) ws.forEach(w => next(w, Math.random() * 1500));
 }
+const isleDecoLine = d => pick([`${d.name}だ! いいなあ`, `この ${d.name}、すてきだね`, `${d.name}の ところ、おきにいりなんだ`]);
 
 /* ========== しま ========== */
 let isleSel = null; // みている じゅうにんの id
 const IS_ROOF = ['#ff8a7a', '#6fb7ff', '#ffc84d', '#b795f0', '#5fc99a', '#ff9fc6', '#f2a35e', '#7f8fd8'];
 const isleHouse = (k, night) => `<svg viewBox="0 0 104 92"><rect x="16" y="36" width="72" height="54" rx="6" fill="${night ? '#cfc4a8' : '#fffaf0'}" ${DL(3)}/><path d="M6,42 L52,6 L98,42 Z" fill="${IS_ROOF[k % IS_ROOF.length]}" ${DL(3)}/></svg>`;
 RENDER.isle = () => {
-  const s = isleOf(current), day = isleDay(current), slots = isleSlots(s);
+  const s = decoState(current), day = isleDay(current), slots = isleSlots(s);
   const done = day.w.filter(w => w.done).length, night = s.res.length > 0 && s.res.every(isleAsleep);
   const out = s.res.filter(r => !isleAsleep(r)); // おきている ひとは ひろばに いる
   const foods = Object.values(s.food).reduce((a, n) => a + n, 0);
@@ -295,11 +307,12 @@ RENDER.isle = () => {
     : done < day.w.length ? '💭 の いえを おすと、なやみを きけるよ'
     : foods ? 'なやみは ぜんぶ かいけつ! 🍽️ の いえに ごはんを あげよう'
     : 'なやみは ぜんぶ かいけつ! もんだいを とくと ごはんが もらえるよ';
-  $('#isle-body').innerHTML = `<div class="is-info"><span>💭 きょうの なやみ ${done} / ${ISLE_WORRIES}</span><span>🍱 ごはん ${foods}こ</span>${isleMuteBtn()}</div>
-    <p class="sub">${msg}</p><div class="is-sea${night ? ' night' : ''}"><div class="is-land">${out.length ? `<div class="is-park" id="isle-park"><div class="is-chat" id="isle-chat" style="z-index:40"></div>${
+  $('#isle-body').innerHTML = `<div class="is-info"><span>💭 きょうの なやみ ${done} / ${ISLE_WORRIES}</span><span>🍱 ごはん ${foods}こ</span>${isleMuteBtn()}<button id="isle-shop">🔨 しまづくりやさん ${IS_COIN} ${s.coin}</button></div>
+    <p class="sub">${msg}</p><div class="is-sea${night ? ' night' : ''}"><div class="is-land">${s.res.length || s.deco.length ? `<div class="is-park${s.deco.length ? '' : ' low'}" id="isle-park"><div class="is-chat" id="isle-chat" style="z-index:95"></div>${decoHTML(s)}${
       out.map(r => `<button class="is-walk" data-w="${esc(r.id)}" aria-label="${esc(r.name)}"><div class="fl">${isleLive(r, 'full')}</div></button>`).join('')}</div>` : ''}${plots}</div></div>`;
   isleBindMute('#isle-body'); islePark(out);
   $$('#isle-body [data-r]').forEach(b => b.onclick = () => { sound.tap(); isleSel = b.dataset.r; isleSay = ''; go('isle-home'); });
+  $('#isle-shop').onclick = () => { sound.tap(); isleBuild(); };
   const n = $('#isle-new'); if (n) n.onclick = () => { sound.tap(); isleMake(null); };
 };
 
@@ -586,8 +599,8 @@ function isleRight() {
   let end = w.i >= ISLE_QS;
   if (end) {
     const s = isleOf(current), r = isleRes(w.r), before = isleSlots(s);
-    w.done = true; s.solved++; r.nk = (r.nk || 0) + 1; isleSel = r.id;
-    isleSay = 'ありがとう! とっても たすかったよ。なかよしが 1つ ふえたね' + (isleSlots(s) > before ? '。しまに あたらしい いえが たったよ!' : '');
+    decoPay(current, PAY_WORRY); w.done = true; s.solved++; r.nk = (r.nk || 0) + 1; isleSel = r.id;
+    isleSay = `ありがとう! とっても たすかったよ。おれいに しまコインを ${PAY_WORRY}まい あげるね` + (isleSlots(s) > before ? '。しまに あたらしい いえが たったよ!' : '');
   }
   save(); // 1もん ごとに ほぞん(とちゅうで じかんが きても のこる)
   setTimeout(() => {
@@ -602,11 +615,12 @@ function isleGive(pid, src) {
   const food = isleOf(pid).food, all = ISLE_FOODS.filter(f => f.src === src), none = all.filter(f => !food[f.id]);
   const f = pick(none.length ? none : all);
   food[f.id] = Math.min(99, (food[f.id] || 0) + 1);
+  decoPay(pid, PAY_GAME);
   return f;
 }
 function isleBadge(sel, where, f) {
   const el = f && $(sel);
-  if (el) el.insertAdjacentHTML(where, `<span class="badge best">🏝️ ${f.e} ${f.name}を もらったよ!</span>`);
+  if (el) el.insertAdjacentHTML(where, `<span class="badge best">🏝️ ${f.e} ${f.name}と ${IS_COIN}${PAY_GAME}を もらったよ!</span>`);
 }
 // かくゲームの おわりに 1つ。5もん いじょう 1かいで せいかい(30びょう アタックは 1つめの 目標)が じょうけん。
 // ごはんは もとの おわりの しょりより 先に きろくする(もとの しょりが ほぞん する。じかんぎれで current が きえても よい)
