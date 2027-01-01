@@ -709,7 +709,7 @@ button.kz{padding:0;cursor:pointer}
 .is-opts button svg{width:100%;height:100%;display:block} .is-opts button.on{border-color:var(--accent)}
 .is-opts.sw{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))} .is-opts.sw button{box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
 .is-opts.sw button.on{box-shadow:0 0 0 3px var(--card),inset 0 0 0 2px rgba(0,0,0,.15)}
-.is-opts.tx button{aspect-ratio:auto;padding:12px 2px}
+.is-opts.tx button{aspect-ratio:auto;padding:12px 0;font-size:14px}
 .is-dots{text-align:center;font-size:24px;letter-spacing:6px}
 #s-isle-play .is-body{display:flex;flex-direction:column;align-items:center;gap:4px} #s-isle-play .is-img svg{width:min(190px,22vh);height:min(190px,22vh)}
 /* なやみ: がめんの たかさに おさめる(たりない ときは ボタンが ちぢむ) */
@@ -732,7 +732,7 @@ button.kz{padding:0;cursor:pointer}
 .is-mo{opacity:0}
 .talk .is-mo{animation:is-flap .26s steps(1) infinite} .talk .is-mc{animation:is-flap .26s steps(1) -.13s infinite}
 @keyframes is-flap{0%{opacity:1}50%,100%{opacity:0}}
-.live.talk .c-head{animation:is-nod .52s ease-in-out infinite}
+.live.talk .c-head{animation:is-nod .52s ease-in-out infinite} .live.talk.kaku .c-head{animation-timing-function:steps(2,jump-none)}
 @keyframes is-nod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(2px)}}
 .live.joy svg{animation:is-joy .42s ease-in-out 3}
 @keyframes is-joy{0%,100%{transform:translateY(0) scale(1.05,.93)}50%{transform:translateY(-9%) scale(.97,1.04)}}
@@ -742,15 +742,32 @@ button.kz{padding:0;cursor:pointer}
 @keyframes is-yum{0%{transform:translate(60px,30px) scale(1.2);opacity:0}25%{opacity:1}75%{transform:translate(-34px,10px) scale(.8);opacity:1}100%{transform:translate(-40px,6px) scale(.1);opacity:0}}
 .is-info button{background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;box-shadow:0 3px 0 var(--line);font-size:17px;font-weight:800}
 /* ひろば */
-.is-park{grid-column:1/-1;position:relative;height:178px;border-radius:26px;background:linear-gradient(transparent 58%,#efdcae 58%,#efdcae 90%,transparent 90%)}
+/* よこ 6ます × おく 5ます。26% は islandの DECO_TOP と おなじ */
+.is-park{grid-column:1/-1;position:relative;width:100%;max-width:560px;justify-self:center;aspect-ratio:1/.92;--rh:14.8%;border-radius:26px}
+.is-park::before{content:"";position:absolute;left:0;right:0;bottom:var(--rh);height:var(--rh);background:#efdcae;border-radius:18px}
+.is-park.low{aspect-ratio:1/.62} .is-land.one{display:block} .is-land.one .is-park{margin:auto}
+.is-deco{position:absolute;left:calc(var(--gx) * 100% / 6);width:calc(var(--gw) * 100% / 6);bottom:calc((4 - var(--gy)) * var(--rh) + .8%);pointer-events:none;line-height:0}
+.is-deco svg{width:100%;height:auto;display:block;overflow:visible}
+.is-deco .glow,.pic .glow{opacity:0} .is-sea.night .is-deco{filter:brightness(.8)} .is-sea.night .is-deco .glow{opacity:.55}
+.is-deco .turn{transform-origin:100px 98px;animation:is-turn 24s linear infinite} @keyframes is-turn{to{transform:rotate(360deg)}}
+.coin,.is-info button .coin{display:inline-block;padding:0;box-shadow:none;width:1.05em;height:1.05em;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff2ad 0 18%,#ffcf4d 20% 58%,#e8a92c 60%);border:2px solid #b97a14;vertical-align:-.18em;margin-right:2px}
+.bd-cell{position:absolute;z-index:91;left:calc(var(--gx) * 100% / 6);width:calc(100% / 6);bottom:calc((4 - var(--gy)) * var(--rh));height:var(--rh);padding:0;background:none;border:1.5px dashed rgba(255,255,255,.7);border-radius:8px}
+.bd-cell.ok{background:rgba(255,240,120,.45);border:2px solid #fff3a0} .bd-cell.me{background:rgba(74,168,255,.35);border:2px solid #4aa8ff} .bd-cell.has{touch-action:none}
+.is-deco.sel{filter:drop-shadow(0 0 5px #4aa8ff)} .is-deco.no{opacity:.45}
+.bd-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;min-height:46px;font-size:16px;font-weight:800;color:var(--sub);text-align:center} .bd-act b{color:var(--ink);font-size:18px}
+.bd-act button{background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;font-size:15px;font-weight:800;box-shadow:0 3px 0 var(--line)}
+#bd-tabs{align-items:center} .bd-coin{margin-left:auto;font-size:20px;font-weight:800}
+.bd-list button{background:var(--card);justify-content:flex-end;border:4px solid transparent} .bd-list button.on{border-color:var(--accent)} .bd-list button.far{opacity:.5}
+.bd-list .pic{height:72px;width:100%;display:flex;align-items:flex-end;justify-content:center} .bd-list .pic svg{max-width:100%;height:100%} .bd-list small{font-size:15px}
+.bd-list .sub{grid-column:1/-1;background:none}
 .is-chat{position:absolute;left:0;right:0;top:0;margin:auto;width:fit-content;max-width:100%;background:#fff;color:#3b2f2a;border-radius:16px;padding:6px 12px;font-size:15px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
 .is-chat:empty{display:none}
-.is-walk{position:absolute;bottom:var(--b,4px);left:calc(var(--x,.5) * (100% - 66px));width:66px;height:112px;padding:0;background:none;transition:left 0s linear}
+.is-walk{position:absolute;bottom:calc((4 - var(--y,4)) * var(--rh));left:calc(var(--x,.5) * 80%);width:20%;aspect-ratio:66/112;padding:0;background:none;transition:left 0s linear,bottom 0s linear}
 .is-walk .fl{width:100%;height:100%;transition:transform .2s} .is-walk .fl.l{transform:scaleX(-1)}
 .is-walk svg{width:100%;height:100%}
 .is-walk.go .live svg{animation:is-waddle .62s ease-in-out infinite}
 @keyframes is-waddle{0%,100%{transform:rotate(-5deg)}25%,75%{transform:translateY(-4%)}50%{transform:rotate(5deg)}}
-@media (prefers-reduced-motion:reduce){.is-plot .bb.call,.live svg,.live .c-head,.live .is-eyes,.live.talk .c-head,.live.joy svg,.is-walk.go .live svg,.is-yum{animation:none} .is-yum{opacity:0}}
+@media (prefers-reduced-motion:reduce){.is-plot .bb.call,.live svg,.live .c-head,.live .is-eyes,.live.talk .c-head,.live.joy svg,.is-walk.go .live svg,.is-yum,.is-deco .turn{animation:none} .is-yum{opacity:0}}
 </style>
 </head>
 <body>
@@ -1007,6 +1024,13 @@ button.kz{padding:0;cursor:pointer}
     </div>
     <div id="isle-hbody" style="display:contents"></div>
   </section>
+  <section class="screen" id="s-isle-build">
+    <div class="bar">
+      <button class="back" data-go="isle">← もどる</button>
+      <div class="timebox"><div class="lbl"><span>しまづくりやさん</span><span>のこり <b class="remain"></b></span></div><div class="meter"><i></i></div></div>
+    </div>
+    <div id="isle-bbody" style="display:contents"></div>
+  </section>
   <section class="screen" id="s-isle-make">
     <div class="bar">
       <button class="back" id="isle-mback">← もどる</button>
@@ -1067,5 +1091,6 @@ button.kz{padding:0;cursor:pointer}
 <script src="kanji.js"></script>
 <script src="hirameki.js"></script>
 <script src="island.js"></script>
+<script src="isle-build.js"></script>
 </body>
 </html>

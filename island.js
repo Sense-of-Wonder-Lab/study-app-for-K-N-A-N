@@ -151,18 +151,28 @@ function isleLive(r, view, asleep) {
  */
 const IS_PITCH = [['ひくい', 0.4], ['ふつう', 1.1], ['たかい', 1.6], ['すごく たかい', 2]];
 const IS_RATE = [['ゆっくり', 0.8], ['ふつう', 1.15], ['はやい', 1.6]];
-const isleVoiceOf = r => ({ p: IS_PITCH[r.vp] ? r.vp : isleHash(r.id) % 4, r: IS_RATE[r.vr] ? r.vr : isleHash(r.id + 'r') % 3 });
+const IS_STYLE = ['ふつう', 'かくかく'];
+const isleVoiceOf = r => ({ p: IS_PITCH[r.vp] ? r.vp : isleHash(r.id) % 4, r: IS_RATE[r.vr] ? r.vr : isleHash(r.id + 'r') % 3, s: IS_STYLE[r.vs] ? r.vs : 0 });
 const isleMuted = () => { const p = current && profile(current); return !!(p && p.isleMute); };
 sound.muted = () => screen.startsWith('isle') && isleMuted();
 const isleTTS = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined' ? speechSynthesis : null;
 const isleJa = () => { try { return isleTTS && isleTTS.getVoices().find(v => /^ja/i.test(v.lang) && v.localService); } catch (e) { return null; } };
 isleJa(); // こえの 一覧は あとから とどくので、さきに よんでおく
 let isleNoVoice = false; // こえが でない きかいと わかったら、つぎからは すぐ「ぽぽぽ」
+// かくかく: かなを 2音ずつ「、」で くぎって、ぼうよみに する。漢字と 数は 読みが かわるので きらない
+function isleKaku(say) {
+  const s = isleOf(current), names = [profile(current).name].concat(s.res.map(x => x.name));
+  const one = '[ぁ-ゖァ-ヺ][ぁぃぅぇぉゃゅょゎァィゥェォャュョヮー]*', cut = new RegExp(`(?:${one}){1,2}[んっンッ]?|[0-9]+(?:\\.[0-9]+)?|[^ぁ-ゖァ-ヺ0-9]+`, 'g');
+  return say.split(/(\d+\.\d+)|[\s\p{P}]+/u).filter(Boolean).map(w => {
+    const wa = !names.includes(w) && (/[^は]は$/.test(w) || (w.endsWith('は') && names.includes(w.slice(0, -1)))); // 「きょうは」の「は」は「わ」と よむ
+    return (wa ? w.slice(0, -1) + 'わ' : w).match(cut).join('、');
+  }).join('、');
+}
 let ITalk = null; // いま しゃべっている { el, u, timers }
 function isleHush() {
   const t = ITalk; if (!t) return;
   ITalk = null;
-  t.timers.forEach(clearTimeout); t.el.classList.remove('talk');
+  t.timers.forEach(clearTimeout); t.el.classList.remove('talk', 'kaku');
   if (t.u) { try { isleTTS.cancel(); } catch (e) {} }
 }
 // el(.live)の くちを うごかしながら しゃべる。done は おわった とき
@@ -173,14 +183,15 @@ function isleTalk(el, r, text, done) {
   const say = text.replace(/[^\p{L}\p{N}\p{P}\sー]/gu, ''), chars = [...say].filter(c => /[\p{L}\p{N}]/u.test(c)).slice(0, 60);
   const t = ITalk = { el, u: null, timers: [] }, later = (f, ms) => t.timers.push(setTimeout(() => { if (ITalk === t) f(); }, ms));
   const end = () => { if (ITalk !== t) return; t.u = null; isleHush(); if (done) done(); };
-  const v = isleVoiceOf(r), step = 95 / IS_RATE[v.r][1];
+  const v = isleVoiceOf(r), kaku = v.s === 1, step = (kaku ? 140 : 95) / IS_RATE[v.r][1];
+  el.classList.toggle('kaku', kaku);
   const mouth = () => { el.classList.add('talk'); later(end, chars.length * step + 200); };
-  const popo = () => { mouth(); chars.forEach((c, i) => { if (i % 2 === 0) later(() => sound.blip(190 * (1 + v.p) * (1 + (c.codePointAt(0) % 7) / 14)), i * step); }); };
+  const popo = () => { mouth(); chars.forEach((c, i) => { if (i % 2 === 0) later(() => sound.blip(190 * (1 + v.p) * (kaku ? 1.2 : 1 + (c.codePointAt(0) % 7) / 14)), i * step); }); };
   const voice = !isleNoVoice && isleJa();
   if (isleMuted()) mouth();
   else if (!voice) popo();
   else {
-    const u = t.u = new SpeechSynthesisUtterance(say);
+    const u = t.u = new SpeechSynthesisUtterance(kaku ? isleKaku(say) : say);
     u.voice = voice; u.lang = voice.lang; u.pitch = IS_PITCH[v.p][1]; u.rate = IS_RATE[v.r][1];
     let began = false;
     const giveUp = () => { if (ITalk !== t || !t.u) return; t.u = null; isleNoVoice = true; try { isleTTS.cancel(); } catch (e) {} popo(); };
@@ -190,7 +201,7 @@ function isleTalk(el, r, text, done) {
     const speak = () => { try { isleTTS.resume(); isleTTS.speak(u); } catch (e) { giveUp(); } };
     if (wasVoice) later(speak, 80); else speak(); // けした すぐ あとは きこえない きかいが ある
     later(() => { if (!began) giveUp(); }, 2500);
-    later(end, 4000 + say.length * 450);          // おわりの しらせが こない ときの ため
+    later(end, 4000 + u.text.length * 450);          // おわりの しらせが こない ときの ため
   }
 }
 // がめんが かわる・かくれる ときは すぐ だまる
@@ -215,6 +226,8 @@ function isleLine(r) {
   ];
   if (other) L.push(`${other.name}と いっしょに あそびたいな`, `ねえねえ、${other.name}は どこかな?`);
   if (found.length) { const f = pick(found); L.push(`${f.name}、また たべたいな`, `ゆめの なかで ${f.name}を 100こ たべたよ`); }
+  const toys = decoState(current).deco.map(p => decoOf(p.k)).filter(Boolean);
+  if (toys.length) L.push(isleDecoLine(pick(toys)), `${pick(toys).name}の まわりで あそぼうよ`);
   if (isleWorry(r) >= 0) L.push(`あのね、${kid}に そうだんが あるんだ`, 'うーん、こまったなあ');
   else if (isleFed(r)) L.push('おなか いっぱい! しあわせ〜');
   else L.push('おなかが ぐうって なったよ');
@@ -223,19 +236,24 @@ function isleLine(r) {
 }
 
 /* ---------- ひろばを あるく ---------- */
+// ひろばの たかさの うち、うえの DECO_TOP % は そらがわ(せの たかい ものの ための よゆう)、のこりが おく 5ます
+const DECO_TOP = 26;
 let isleWalkT = 0; // かわったら まえの さんぽは おしまい
 function islePark(list) {
   const T = ++isleWalkT, park = $('#isle-park'), chat = $('#isle-chat'); if (!park) return;
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const toys = decoState(current).deco.filter(p => decoOf(p.k));
   let talkUntil = 0;
+  const put = w => { w.b.style.setProperty('--x', w.x); w.b.style.setProperty('--y', w.y); w.b.style.zIndex = 15 + Math.round(w.y) * 10; };
   const ws = list.map((r, k) => {
-    const b = park.querySelector(`[data-w="${r.id}"]`), w = { r, b, fl: b.querySelector('.fl'), x: (k + 0.5) / list.length, t: 0 };
-    b.style.setProperty('--x', w.x); b.style.setProperty('--b', `${2 + (k * 7) % 22}px`); b.style.zIndex = 30 - (k * 7) % 22;
+    const b = park.querySelector(`[data-w="${r.id}"]`), w = { r, b, fl: b.querySelector('.fl'), x: (k + 0.5) / list.length, y: [4, 3, 4, 2][k % 4], t: 0 };
+    put(w);
     b.onclick = () => {
       // いま いる ところで とまって、こっちを むいて しゃべる
       const pr = park.getBoundingClientRect(), br = b.getBoundingClientRect();
       w.x = Math.max(0, Math.min(1, (br.left - pr.left) / (pr.width - br.width)));
-      clearTimeout(w.t); b.style.transitionDuration = '0s'; b.style.setProperty('--x', w.x); b.classList.remove('go'); w.fl.classList.remove('l');
+      w.y = Math.max(0, Math.min(DECO_H - 1, DECO_H - 1 - (pr.bottom - br.bottom) / (pr.height * (100 - DECO_TOP) / 100 / DECO_H)));
+      clearTimeout(w.t); b.style.transitionDuration = '0s'; put(w); b.classList.remove('go'); w.fl.classList.remove('l');
       const text = isleLine(r); show(r, text, 6000);
       isleTalk(w.fl.firstElementChild, r, text);
       next(w, 5000);
@@ -249,26 +267,31 @@ function islePark(list) {
   const next = (w, ms) => { w.t = setTimeout(() => step(w), ms); };
   const step = w => {
     if (T !== isleWalkT || screen !== 'isle') return;
-    const to = Math.random(), d = Math.abs(to - w.x), ms = 900 + d * 9000;
+    // ときどき かざりを 見に いく
+    const toy = toys.length && Math.random() < 0.45 ? pick(toys) : null, d = toy && decoOf(toy.k);
+    const to = toy ? Math.max(0, Math.min(1, (toy.x + (Math.random() < 0.5 ? 0 : d.w)) / DECO_W)) : Math.random();
+    const y = toy ? toy.y : Math.max(1, Math.min(DECO_H - 1, Math.round(w.y) + rnd(-1, 1)));
+    const ms = 900 + Math.hypot(to - w.x, (y - w.y) * 0.12) * 9000;
     w.fl.classList.toggle('l', to < w.x); w.b.classList.add('go');
-    w.b.style.transitionDuration = ms + 'ms'; w.b.style.setProperty('--x', w.x = to);
+    w.b.style.transitionDuration = ms + 'ms'; w.x = to; w.y = y; put(w);
     w.t = setTimeout(() => {
       if (T !== isleWalkT) return;
       w.b.classList.remove('go');
       // ときどき ひとりごと(文字だけ。こえは おした ときだけ)
-      if (Date.now() > talkUntil && Math.random() < 0.35) show(w.r, isleLine(w.r), 4500);
+      if (Date.now() > talkUntil && Math.random() < (toy ? 0.6 : 0.35)) show(w.r, toy ? isleDecoLine(d) : isleLine(w.r), 4500);
       next(w, 1500 + Math.random() * 3500);
     }, ms);
   };
   if (!still) ws.forEach(w => next(w, Math.random() * 1500));
 }
+const isleDecoLine = d => pick([`${d.name}だ! いいなあ`, `この ${d.name}、すてきだね`, `${d.name}の ところ、おきにいりなんだ`]);
 
 /* ========== しま ========== */
 let isleSel = null; // みている じゅうにんの id
 const IS_ROOF = ['#ff8a7a', '#6fb7ff', '#ffc84d', '#b795f0', '#5fc99a', '#ff9fc6', '#f2a35e', '#7f8fd8'];
 const isleHouse = (k, night) => `<svg viewBox="0 0 104 92"><rect x="16" y="36" width="72" height="54" rx="6" fill="${night ? '#cfc4a8' : '#fffaf0'}" ${DL(3)}/><path d="M6,42 L52,6 L98,42 Z" fill="${IS_ROOF[k % IS_ROOF.length]}" ${DL(3)}/></svg>`;
 RENDER.isle = () => {
-  const s = isleOf(current), day = isleDay(current), slots = isleSlots(s);
+  const s = decoState(current), day = isleDay(current), slots = isleSlots(s);
   const done = day.w.filter(w => w.done).length, night = s.res.length > 0 && s.res.every(isleAsleep);
   const out = s.res.filter(r => !isleAsleep(r)); // おきている ひとは ひろばに いる
   const foods = Object.values(s.food).reduce((a, n) => a + n, 0);
@@ -284,11 +307,12 @@ RENDER.isle = () => {
     : done < day.w.length ? '💭 の いえを おすと、なやみを きけるよ'
     : foods ? 'なやみは ぜんぶ かいけつ! 🍽️ の いえに ごはんを あげよう'
     : 'なやみは ぜんぶ かいけつ! もんだいを とくと ごはんが もらえるよ';
-  $('#isle-body').innerHTML = `<div class="is-info"><span>💭 きょうの なやみ ${done} / ${ISLE_WORRIES}</span><span>🍱 ごはん ${foods}こ</span>${isleMuteBtn()}</div>
-    <p class="sub">${msg}</p><div class="is-sea${night ? ' night' : ''}"><div class="is-land">${out.length ? `<div class="is-park" id="isle-park"><div class="is-chat" id="isle-chat" style="z-index:40"></div>${
+  $('#isle-body').innerHTML = `<div class="is-info"><span>💭 きょうの なやみ ${done} / ${ISLE_WORRIES}</span><span>🍱 ごはん ${foods}こ</span>${isleMuteBtn()}<button id="isle-shop">🔨 しまづくりやさん ${IS_COIN} ${s.coin}</button></div>
+    <p class="sub">${msg}</p><div class="is-sea${night ? ' night' : ''}"><div class="is-land">${s.res.length || s.deco.length ? `<div class="is-park${s.deco.length ? '' : ' low'}" id="isle-park"><div class="is-chat" id="isle-chat" style="z-index:95"></div>${decoHTML(s)}${
       out.map(r => `<button class="is-walk" data-w="${esc(r.id)}" aria-label="${esc(r.name)}"><div class="fl">${isleLive(r, 'full')}</div></button>`).join('')}</div>` : ''}${plots}</div></div>`;
   isleBindMute('#isle-body'); islePark(out);
   $$('#isle-body [data-r]').forEach(b => b.onclick = () => { sound.tap(); isleSel = b.dataset.r; isleSay = ''; go('isle-home'); });
+  $('#isle-shop').onclick = () => { sound.tap(); isleBuild(); };
   const n = $('#isle-new'); if (n) n.onclick = () => { sound.tap(); isleMake(null); };
 };
 
@@ -351,14 +375,14 @@ const IS_TABS = [['kao', '🙂', 'かお'], ['kami', '💇', 'かみ'], ['me', '
 const isleRandom = () => ({
   face: { chin: pick(Object.keys(IS_CHIN)), skin: rnd(0, 5), hair: pick(Object.keys(IS_HAIR)), hcol: pick(IS_HCOL), eye: pick(Object.keys(IS_EYE).filter(k => k !== 'sleep')),
     brow: pick(Object.keys(IS_BROW)), mouth: pick(Object.keys(IS_MOUTH)), nose: pick(Object.keys(IS_NOSE)), extra: pick(Object.keys(IS_EXTRA)), dx: rnd(0, 2), dy: rnd(0, 2) },
-  tcol: pick(Object.keys(DU_COLORS)), bot: pick(['pants', 'shorts', 'skirt']), bcol: pick(Object.keys(DU_COLORS)), wear: {}, vp: rnd(0, 3), vr: rnd(0, 2),
+  tcol: pick(Object.keys(DU_COLORS)), bot: pick(['pants', 'shorts', 'skirt']), bcol: pick(Object.keys(DU_COLORS)), wear: {}, vp: rnd(0, 3), vr: rnd(0, 2), vs: 0,
 });
 // つくりかけは まいかい ほぞんする(じかんが きても きえない)
 function isleMake(id, tab) {
   const s = isleOf(current), r = id && isleRes(id);
   if (!id && s.res.length >= isleSlots(s)) return;
   if (!s.draft || s.draft.id !== id) {
-    s.draft = r ? { id, name: r.name, vp: isleVoiceOf(r).p, vr: isleVoiceOf(r).r, face: Object.assign({}, r.face), tcol: r.tcol, bot: r.bot, bcol: r.bcol, wear: Object.assign({}, r.wear) }
+    s.draft = r ? { id, name: r.name, vp: isleVoiceOf(r).p, vr: isleVoiceOf(r).r, vs: isleVoiceOf(r).s, face: Object.assign({}, r.face), tcol: r.tcol, bot: r.bot, bcol: r.bcol, wear: Object.assign({}, r.wear) }
       : Object.assign({ id: null, name: '' }, isleRandom());
   }
   save(); isleTab = tab || 'kao'; isleCat = '';
@@ -412,6 +436,7 @@ function isleDrawMake() {
     const v = isleVoiceOf(d), test = () => { const x = isleDraft(); isleTalk($('#isle-pv .live'), x, `${x.name.trim() || 'まなびじま'}だよ。こんな こえで どうかな?`); };
     sec('こえの たかさ', 'tx', IS_PITCH.map(([n], k) => [n, v.p === k, x => { x.vp = k; }]));
     sec('はなす はやさ', 'tx', IS_RATE.map(([n], k) => [n, v.r === k, x => { x.vr = k; }]));
+    sec('はなしかた', 'tx', IS_STYLE.map((n, k) => [n, v.s === k, x => { x.vs = k; }]));
     box.querySelectorAll('.is-opts button').forEach(b => b.addEventListener('click', test)); // えらんだら すぐ きける
     box.insertAdjacentHTML('beforeend', `<button class="btn" id="isle-try">🎤 きいてみる</button>${isleMuted() ? '<p class="sub">いまは 🔇 おと なし だよ。しまの がめんで かえられるよ</p>' : ''}`);
     $('#isle-try').onclick = test;
@@ -453,7 +478,7 @@ $('#isle-ok').onclick = () => {
   const s = isleOf(current), d = s.draft; if (!d) return;
   const name = $('#isle-name').value.normalize('NFKC').trim().slice(0, 10);
   if (!name) { sound.ng(); flash('なまえを いれてね'); $('#isle-name').scrollIntoView({ block: 'center' }); return; }
-  const look = { name, face: d.face, tcol: d.tcol, bot: d.bot, bcol: d.bcol, wear: d.wear, vp: d.vp, vr: d.vr };
+  const look = { name, face: d.face, tcol: d.tcol, bot: d.bot, bcol: d.bcol, wear: d.wear, vp: d.vp, vr: d.vr, vs: d.vs };
   let r = d.id && isleRes(d.id);
   if (r) { Object.assign(r, look); isleSay = 'どう? にあうかな?'; }
   else {
@@ -574,8 +599,8 @@ function isleRight() {
   let end = w.i >= ISLE_QS;
   if (end) {
     const s = isleOf(current), r = isleRes(w.r), before = isleSlots(s);
-    w.done = true; s.solved++; r.nk = (r.nk || 0) + 1; isleSel = r.id;
-    isleSay = 'ありがとう! とっても たすかったよ。なかよしが 1つ ふえたね' + (isleSlots(s) > before ? '。しまに あたらしい いえが たったよ!' : '');
+    decoPay(current, PAY_WORRY); w.done = true; s.solved++; r.nk = (r.nk || 0) + 1; isleSel = r.id;
+    isleSay = `ありがとう! とっても たすかったよ。おれいに しまコインを ${PAY_WORRY}まい あげるね` + (isleSlots(s) > before ? '。しまに あたらしい いえが たったよ!' : '');
   }
   save(); // 1もん ごとに ほぞん(とちゅうで じかんが きても のこる)
   setTimeout(() => {
@@ -590,11 +615,12 @@ function isleGive(pid, src) {
   const food = isleOf(pid).food, all = ISLE_FOODS.filter(f => f.src === src), none = all.filter(f => !food[f.id]);
   const f = pick(none.length ? none : all);
   food[f.id] = Math.min(99, (food[f.id] || 0) + 1);
+  decoPay(pid, PAY_GAME);
   return f;
 }
 function isleBadge(sel, where, f) {
   const el = f && $(sel);
-  if (el) el.insertAdjacentHTML(where, `<span class="badge best">🏝️ ${f.e} ${f.name}を もらったよ!</span>`);
+  if (el) el.insertAdjacentHTML(where, `<span class="badge best">🏝️ ${f.e} ${f.name}と ${IS_COIN}${PAY_GAME}を もらったよ!</span>`);
 }
 // かくゲームの おわりに 1つ。5もん いじょう 1かいで せいかい(30びょう アタックは 1つめの 目標)が じょうけん。
 // ごはんは もとの おわりの しょりより 先に きろくする(もとの しょりが ほぞん する。じかんぎれで current が きえても よい)
